@@ -14,11 +14,18 @@ const categoryRoutes = require("./routes/categoryRoutes");
 const productRoutes = require("./routes/productRoutes");
 const cartRoutes = require("./routes/cartRoutes");
 const orderRoutes = require("./routes/orderRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
+const webhookRoutes = require("./routes/webhookRoutes");
 
 const app = express();
 
 // Middleware
 app.use(cors());
+
+// Razorpay webhook must receive the raw request body
+app.use("/api/payments/webhook", webhookRoutes);
+
+// Parse JSON for all other API routes
 app.use(express.json());
 
 // API routes
@@ -29,7 +36,8 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
- 
+app.use("/api/payments", paymentRoutes);
+
 // Start server after database connection
 const startServer = async () => {
     try {
