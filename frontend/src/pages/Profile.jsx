@@ -1,28 +1,54 @@
 
-import { useState } from 'react'
-import { User, Mail, Phone, MapPin } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { User, Mail, Shield, Calendar } from 'lucide-react'
+import api from '../services/api'
 
 function Profile() {
-  const [profile, setProfile] = useState({
-    name: 'Rahul',
-    email: 'rahul@example.com',
-    phone: '9876543210',
-    address: 'Hyderabad, Telangana, India',
-  })
+  const [profile, setProfile] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  const handleChange = (e) => {
-    const { name, value } = e.target
+  // Fetch logged-in user's profile
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        setLoading(true)
+        setError('')
 
-    setProfile((prev) => ({
-      ...prev,
-      [name]: value,
-    }))
+        const response = await api.get('/users/profile')
+
+        setProfile(response.data.user)
+      } catch (error) {
+        setError(
+          error.response?.data?.message ||
+          'Unable to load your profile.'
+        )
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchProfile()
+  }, [])
+
+  if (loading) {
+    return (
+      <div className="text-center py-20 text-gray-500">
+        Loading your profile...
+      </div>
+    )
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    console.log('Updated profile:', profile)
-    alert('Profile update UI tested successfully!')
+  if (error) {
+    return (
+      <div className="text-center py-20">
+        <p className="text-red-600">{error}</p>
+      </div>
+    )
+  }
+
+  if (!profile) {
+    return null
   }
 
   return (
@@ -33,97 +59,89 @@ function Profile() {
       </h1>
 
       <p className="text-gray-500 mb-8">
-        Manage your personal information.
+        View your account information.
       </p>
 
       <div className="bg-white border rounded-xl p-6 md:p-8">
 
+        {/* Profile Header */}
         <div className="flex items-center gap-4 mb-8">
+
           <div className="bg-blue-100 text-blue-600 p-4 rounded-full">
             <User size={32} />
           </div>
 
           <div>
-            <h2 className="text-xl font-bold">{profile.name}</h2>
-            <p className="text-gray-500 text-sm">{profile.email}</p>
+            <h2 className="text-xl font-bold">
+              {profile.name}
+            </h2>
+
+            <p className="text-gray-500 text-sm">
+              {profile.email}
+            </p>
           </div>
+
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Account Information */}
+        <div className="space-y-6">
 
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <p className="text-sm text-gray-500 mb-2">
               Full Name
-            </label>
-            <div className="flex items-center border rounded-lg px-3">
+            </p>
+
+            <div className="flex items-center gap-3 border rounded-lg p-3">
               <User size={18} className="text-gray-400" />
-              <input
-                name="name"
-                value={profile.name}
-                onChange={handleChange}
-                required
-                className="w-full p-3 outline-none"
-              />
+
+              <span>{profile.name}</span>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">
+            <p className="text-sm text-gray-500 mb-2">
               Email Address
-            </label>
-            <div className="flex items-center border rounded-lg px-3">
+            </p>
+
+            <div className="flex items-center gap-3 border rounded-lg p-3">
               <Mail size={18} className="text-gray-400" />
-              <input
-                type="email"
-                name="email"
-                value={profile.email}
-                onChange={handleChange}
-                required
-                className="w-full p-3 outline-none"
-              />
+
+              <span>{profile.email}</span>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">
-              Phone Number
-            </label>
-            <div className="flex items-center border rounded-lg px-3">
-              <Phone size={18} className="text-gray-400" />
-              <input
-                type="tel"
-                name="phone"
-                value={profile.phone}
-                onChange={handleChange}
-                className="w-full p-3 outline-none"
-              />
+            <p className="text-sm text-gray-500 mb-2">
+              Account Role
+            </p>
+
+            <div className="flex items-center gap-3 border rounded-lg p-3">
+              <Shield size={18} className="text-gray-400" />
+
+              <span className="capitalize">
+                {profile.role}
+              </span>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">
-              Address
-            </label>
-            <div className="flex items-center border rounded-lg px-3">
-              <MapPin size={18} className="text-gray-400" />
-              <input
-                name="address"
-                value={profile.address}
-                onChange={handleChange}
-                className="w-full p-3 outline-none"
-              />
+            <p className="text-sm text-gray-500 mb-2">
+              Account Created
+            </p>
+
+            <div className="flex items-center gap-3 border rounded-lg p-3">
+              <Calendar size={18} className="text-gray-400" />
+
+              <span>
+                {new Date(profile.createdAt).toLocaleDateString('en-IN')}
+              </span>
             </div>
           </div>
 
-          <button
-            type="submit"
-            className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700"
-          >
-            Save Changes
-          </button>
+        </div>
 
-        </form>
       </div>
+
     </div>
   )
 }

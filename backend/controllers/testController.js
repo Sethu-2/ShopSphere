@@ -1,8 +1,7 @@
-
 const testController = (req, res) => {
     res.status(200).json({
         success: true,
-        message: "Welcome to ShopSphere API!"
+        message: "ShopSphere backend connected successfully",
     });
 };
 

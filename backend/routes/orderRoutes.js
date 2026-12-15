@@ -23,8 +23,8 @@ router.get("/my-orders", protect, getMyOrders);
 // Cancel order
 router.put("/:id/cancel", protect, cancelOrder);
 
-// Admin: Update order status
-router.put("/:id/status", protect, admin, updateOrderStatus);
+// Admin: Get all orders
+router.get("/admin/all", protect, admin, getAllOrders);
 
 // Get specific order
 router.get("/:id", protect, getOrderById);

@@ -1,38 +1,67 @@
 
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-
-const sampleOrders = [
-  {
-    _id: 'ORD001',
-    status: 'CONFIRMED',
-    total: 109997,
-    paymentMethod: 'COD',
-    items: [
-      { name: 'Samsung Galaxy S25', price: 79999, quantity: 1 },
-      { name: 'Sony Wireless Headphones', price: 14999, quantity: 2 },
-    ],
-    shippingAddress: 'Hyderabad, Telangana, India',
-  },
-]
+import api from '../services/api'
 
 function OrderDetails() {
   const { id } = useParams()
 
-  const order = sampleOrders.find((item) => item._id === id)
+  const [order, setOrder] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  if (!order) {
+  useEffect(() => {
+    const fetchOrder = async () => {
+      try {
+        setLoading(true)
+        setError('')
+
+        const response = await api.get(`/orders/${id}`)
+
+        setOrder(response.data.order)
+      } catch (error) {
+        setError(
+          error.response?.data?.message ||
+          'Unable to load order details.'
+        )
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchOrder()
+  }, [id])
+
+  if (loading) {
+    return (
+      <div className="text-center py-20 text-gray-500">
+        Loading order details...
+      </div>
+    )
+  }
+
+  if (error || !order) {
     return (
       <div className="text-center py-20">
         <h2 className="text-2xl font-bold">
           Order Not Found
         </h2>
 
-        <Link to="/orders" className="text-blue-600 mt-4 inline-block">
+        <p className="text-gray-500 mt-2">
+          {error || 'This order does not exist.'}
+        </p>
+
+        <Link
+          to="/orders"
+          className="text-blue-600 mt-4 inline-block"
+        >
           Back to Orders
         </Link>
       </div>
     )
   }
+
+  const address = order.shippingAddress
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-12">
@@ -49,56 +78,132 @@ function OrderDetails() {
         Order #{order._id}
       </p>
 
-      <div className="bg-white border rounded-xl p-6 mb-6">
+      {/* Order Information */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6 mb-6">
 
-        <h2 className="font-bold text-xl mb-4">
+        <h2 className="font-bold text-xl mb-5">
           Order Information
         </h2>
 
-        <p className="mb-2">
-          Status: <span className="font-semibold">{order.status}</span>
-        </p>
+        <div className="space-y-3">
 
-        <p className="mb-2">
-          Payment Method: {order.paymentMethod}
-        </p>
+          <p>
+            <span className="text-gray-500">Order Status:</span>{' '}
+            <span className="font-semibold">
+              {order.orderStatus}
+            </span>
+          </p>
 
-        <p>
-          Shipping Address: {order.shippingAddress}
-        </p>
+          <p>
+            <span className="text-gray-500">Payment Method:</span>{' '}
+            {order.paymentMethod}
+          </p>
+
+          <p>
+            <span className="text-gray-500">Payment Status:</span>{' '}
+            {order.paymentStatus}
+          </p>
+
+          <p>
+            <span className="text-gray-500">Order Date:</span>{' '}
+            {new Date(order.createdAt).toLocaleDateString('en-IN')}
+          </p>
+
+        </div>
 
       </div>
 
-      <div className="bg-white border rounded-xl p-6">
+      {/* Shipping Address */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6 mb-6">
+
+        <h2 className="font-bold text-xl mb-4">
+          Shipping Address
+        </h2>
+
+        <p className="font-medium">{address.fullName}</p>
+        <p className="text-gray-600">{address.phone}</p>
+        <p className="text-gray-600">{address.address}</p>
+        <p className="text-gray-600">
+          {address.city}, {address.state} - {address.postalCode}
+        </p>
+        <p className="text-gray-600">{address.country}</p>
+
+      </div>
+
+      {/* Ordered Products */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6">
 
         <h2 className="font-bold text-xl mb-5">
           Ordered Products
         </h2>
 
-        {order.items.map((item, index) => (
+        {order.orderItems.map((item, index) => (
+
           <div
-            key={index}
-            className="flex justify-between border-b py-4 last:border-b-0"
+            key={item.product || index}
+            className="flex items-center justify-between gap-4 border-b py-4 last:border-b-0"
           >
-            <div>
-              <p className="font-medium">{item.name}</p>
-              <p className="text-sm text-gray-500">
-                Quantity: {item.quantity}
-              </p>
+
+            <div className="flex items-center gap-4">
+
+              {item.image && (
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="w-20 h-20 object-contain bg-gray-50 rounded-lg"
+                />
+              )}
+
+              <div>
+                <p className="font-medium">{item.name}</p>
+
+                <p className="text-sm text-gray-500">
+                  Quantity: {item.quantity}
+                </p>
+
+                <p className="text-sm text-gray-500">
+                  ₹{item.price.toLocaleString('en-IN')} each
+                </p>
+              </div>
+
             </div>
 
-            <p className="font-semibold">
+            <p className="font-semibold whitespace-nowrap">
               ₹{(item.price * item.quantity).toLocaleString('en-IN')}
             </p>
+
           </div>
+
         ))}
 
-        <div className="border-t pt-5 mt-3 flex justify-between text-xl font-bold">
-          <span>Order Total</span>
-          <span>₹{order.total.toLocaleString('en-IN')}</span>
+        <div className="border-t pt-5 mt-3 space-y-3">
+
+          <div className="flex justify-between text-gray-600">
+            <span>Items Price</span>
+            <span>₹{order.itemsPrice.toLocaleString('en-IN')}</span>
+          </div>
+
+          <div className="flex justify-between text-gray-600">
+            <span>Shipping</span>
+            <span>₹{order.shippingPrice.toLocaleString('en-IN')}</span>
+          </div>
+
+          <div className="flex justify-between text-gray-600">
+            <span>Tax</span>
+            <span>₹{order.taxPrice.toLocaleString('en-IN')}</span>
+          </div>
+
+          <div className="border-t pt-4 flex justify-between text-xl font-bold">
+            <span>Order Total</span>
+            <span>
+              ₹{order.totalPrice.toLocaleString('en-IN')}
+            </span>
+          </div>
+
         </div>
 
       </div>
+
     </div>
   )
 }
