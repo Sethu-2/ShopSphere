@@ -1,6 +1,7 @@
 
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import PageState from "../components/ui/PageState";
 
 function ProtectedRoute() {
     const { isAuthenticated, loading } = useAuth();
@@ -8,7 +9,7 @@ function ProtectedRoute() {
 
     // Wait until the saved session has been checked.
     if (loading) {
-        return <div className="text-center py-10">Loading...</div>;
+        return <PageState kind="loading" message="Loading..." />;
     }
 
     // Redirect unauthenticated users to login.

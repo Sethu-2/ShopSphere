@@ -1,5 +1,3 @@
-
-import { Link } from "react-router-dom";
 import {
   Package,
   Tags,
@@ -7,60 +5,68 @@ import {
 } from "lucide-react";
 
 function AdminDashboard() {
+  // None of these admin pages exist in the frontend yet, so they are shown
+  // as clearly marked "Coming later" entries instead of links.
   const adminSections = [
     {
-      title: "Manage Products",
+      title: "Manage products",
       description: "Create, update and delete products.",
-      path: "/admin/products",
       icon: Package,
     },
     {
-      title: "Manage Categories",
+      title: "Manage categories",
       description: "Manage your product categories.",
-      path: "/admin/categories",
       icon: Tags,
     },
     {
-      title: "Manage Orders",
+      title: "Manage orders",
       description: "View and manage customer orders.",
-      path: "/admin/orders",
       icon: ShoppingBag,
     },
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-10">
-      <h1 className="text-3xl font-bold mb-2">
-        Admin Dashboard
+    <div className="page page-narrow">
+      <h1 className="text-3xl font-semibold">
+        Admin dashboard
       </h1>
 
-      <p className="text-gray-500 mb-8">
-        Manage your ShopSphere store.
+      <p className="mt-2 text-sm text-muted">
+        Store management tools will appear here as they are built.
       </p>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <ul className="panel mt-8 divide-y divide-line">
         {adminSections.map((section) => {
           const Icon = section.icon;
 
           return (
-            <Link
+            <li
               key={section.title}
-              to={section.path}
-              className="border rounded-xl p-6 hover:shadow-md transition"
+              className="flex items-start gap-4 p-5"
             >
-              <Icon size={30} className="text-blue-600 mb-4" />
+              <Icon
+                size={20}
+                aria-hidden="true"
+                className="mt-0.5 shrink-0 text-muted"
+              />
 
-              <h2 className="text-lg font-semibold mb-2">
-                {section.title}
-              </h2>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-medium">
+                  {section.title}
+                </h2>
 
-              <p className="text-gray-500 text-sm">
-                {section.description}
-              </p>
-            </Link>
+                <p className="mt-0.5 text-sm text-muted">
+                  {section.description}
+                </p>
+              </div>
+
+              <span className="shrink-0 rounded-[4px] bg-well px-2 py-1 text-xs font-medium text-muted">
+                Coming later
+              </span>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 
 import { useEffect, useState } from 'react'
-import { User, Mail, Shield, Calendar } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import PageState from '../components/ui/PageState'
+import DataList from '../components/ui/DataList'
 import api from '../services/api'
 
 function Profile() {
@@ -32,18 +34,16 @@ function Profile() {
   }, [])
 
   if (loading) {
-    return (
-      <div className="text-center py-20 text-gray-500">
-        Loading your profile...
-      </div>
-    )
+    return <PageState kind="loading" message="Loading your profile..." />
   }
 
   if (error) {
     return (
-      <div className="text-center py-20">
-        <p className="text-red-600">{error}</p>
-      </div>
+      <PageState
+        kind="error"
+        title="Could not load your profile"
+        message={error}
+      />
     )
   }
 
@@ -52,95 +52,39 @@ function Profile() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-12">
+    <div className="page page-narrow">
 
-      <h1 className="text-3xl font-bold mb-2">
-        My Account
+      <h1 className="text-3xl font-semibold">
+        Account
       </h1>
 
-      <p className="text-gray-500 mb-8">
-        View your account information.
-      </p>
+      <section className="panel mt-8 p-5 sm:p-6">
 
-      <div className="bg-white border rounded-xl p-6 md:p-8">
+        <h2 className="text-lg font-semibold">
+          Profile
+        </h2>
 
-        {/* Profile Header */}
-        <div className="flex items-center gap-4 mb-8">
+        <DataList
+          className="mt-2"
+          items={[
+            { label: 'Name', value: profile.name },
+            { label: 'Email', value: profile.email },
+            {
+              label: 'Role',
+              value: <span className="capitalize">{profile.role}</span>,
+            },
+            {
+              label: 'Member since',
+              value: new Date(profile.createdAt).toLocaleDateString('en-IN'),
+            },
+          ]}
+        />
 
-          <div className="bg-blue-100 text-blue-600 p-4 rounded-full">
-            <User size={32} />
-          </div>
+      </section>
 
-          <div>
-            <h2 className="text-xl font-bold">
-              {profile.name}
-            </h2>
-
-            <p className="text-gray-500 text-sm">
-              {profile.email}
-            </p>
-          </div>
-
-        </div>
-
-        {/* Account Information */}
-        <div className="space-y-6">
-
-          <div>
-            <p className="text-sm text-gray-500 mb-2">
-              Full Name
-            </p>
-
-            <div className="flex items-center gap-3 border rounded-lg p-3">
-              <User size={18} className="text-gray-400" />
-
-              <span>{profile.name}</span>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-sm text-gray-500 mb-2">
-              Email Address
-            </p>
-
-            <div className="flex items-center gap-3 border rounded-lg p-3">
-              <Mail size={18} className="text-gray-400" />
-
-              <span>{profile.email}</span>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-sm text-gray-500 mb-2">
-              Account Role
-            </p>
-
-            <div className="flex items-center gap-3 border rounded-lg p-3">
-              <Shield size={18} className="text-gray-400" />
-
-              <span className="capitalize">
-                {profile.role}
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-sm text-gray-500 mb-2">
-              Account Created
-            </p>
-
-            <div className="flex items-center gap-3 border rounded-lg p-3">
-              <Calendar size={18} className="text-gray-400" />
-
-              <span>
-                {new Date(profile.createdAt).toLocaleDateString('en-IN')}
-              </span>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
+      <Link to="/orders" className="btn btn-secondary mt-6">
+        View your orders
+      </Link>
 
     </div>
   )

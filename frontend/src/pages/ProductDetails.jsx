@@ -11,6 +11,9 @@ import {
     ArrowLeft,
     ShoppingCart,
 } from "lucide-react";
+import PageState from "../components/ui/PageState";
+import ProductImage from "../components/ui/ProductImage";
+import DataList from "../components/ui/DataList";
 
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
@@ -86,136 +89,144 @@ function ProductDetails() {
 
     // Loading state.
     if (loading) {
-        return (
-            <div className="text-center py-20 text-gray-500">
-                Loading product details...
-            </div>
-        );
+        return <PageState kind="loading" message="Loading product details..." />;
     }
 
     // Error or product not found state.
     if (error || !product) {
         return (
-            <div className="text-center py-20">
-                <h2 className="text-2xl font-bold">
-                    Product Not Found
-                </h2>
-
-                <p className="text-gray-500 mt-2">
-                    {error || "This product does not exist."}
-                </p>
-
-                <Link
-                    to="/products"
-                    className="text-blue-600 mt-4 inline-block"
-                >
-                    Back to Products
-                </Link>
-            </div>
+            <PageState
+                title="Product not found"
+                message={error || "This product does not exist."}
+                action={
+                    <Link to="/products" className="btn btn-secondary">
+                        Back to products
+                    </Link>
+                }
+            />
         );
     }
 
+    const inStock = product.stock > 0;
+
+    const facts = [
+        { label: "Brand", value: product.brand },
+        ...(product.category?.name
+            ? [{ label: "Category", value: product.category.name }]
+            : []),
+        {
+            label: "Availability",
+            value: inStock
+                ? `${product.stock} in stock`
+                : "Out of stock",
+        },
+    ];
+
     // Product details page.
     return (
-        <div className="max-w-7xl mx-auto px-6 py-12">
+        <div className="page">
 
             <Link
                 to="/products"
-                className="inline-flex items-center gap-2 text-gray-600 hover:text-blue-600 mb-8"
+                className="mb-6 inline-flex items-center gap-2 text-sm text-muted hover:text-ink"
             >
-                <ArrowLeft size={18} />
-                Back to Products
+                <ArrowLeft size={16} aria-hidden="true" />
+                Back to products
             </Link>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-12">
 
                 {/* Product Image */}
-                <div className="bg-white rounded-xl border border-gray-200 p-8">
-                    <img
-                        src={product.images?.[0] || "/placeholder.png"}
+                <div className="panel p-3">
+                    <ProductImage
+                        src={product.images?.[0]}
                         alt={product.name}
-                        className="w-full h-96 object-contain"
+                        className="aspect-square"
+                        padding="p-8"
                     />
                 </div>
 
                 {/* Product Information */}
                 <div>
 
-                    <p className="text-sm text-gray-500">
-                        {product.brand} / {product.category?.name}
-                    </p>
-
-                    <h1 className="text-3xl font-bold text-gray-900 mt-3">
+                    <h1 className="text-3xl font-semibold">
                         {product.name}
                     </h1>
 
                     {/* Ratings */}
-                    <div className="flex items-center gap-2 mt-4">
-                        <Star
-                            size={18}
-                            className="fill-yellow-400 text-yellow-400"
-                        />
-
-                        <span className="text-gray-600">
-                            {product.ratings || 0} (
-                            {product.numReviews || 0} reviews)
-                        </span>
-                    </div>
+                    <p className="mt-3 flex items-center gap-2 text-sm text-muted">
+                        {product.numReviews > 0 ? (
+                            <>
+                                <Star
+                                    size={16}
+                                    aria-hidden="true"
+                                    className="fill-ink text-ink"
+                                />
+                                <span className="figure">
+                                    {product.ratings} · {product.numReviews}{" "}
+                                    {product.numReviews === 1 ? "review" : "reviews"}
+                                </span>
+                            </>
+                        ) : (
+                            "No reviews yet"
+                        )}
+                    </p>
 
                     {/* Price */}
-                    <p className="text-3xl font-bold mt-6">
+                    <p className="figure mt-6 text-3xl font-semibold">
                         ₹{product.price.toLocaleString("en-IN")}
                     </p>
 
-                    {/* Stock Status */}
-                    <p
-                        className={`mt-4 font-medium ${
-                            product.stock > 0
-                                ? "text-green-600"
-                                : "text-red-600"
-                        }`}
-                    >
-                        {product.stock > 0
-                            ? `${product.stock} units available`
-                            : "Currently out of stock"}
-                    </p>
-
                     {/* Add to Cart */}
-                    <div className="mt-8">
-
-                        {cartMessage && (
-                            <p className="text-sm text-gray-600 mb-3">
-                                {cartMessage}
-                            </p>
-                        )}
+                    <div className="mt-6">
 
                         <button
                             type="button"
                             onClick={handleAddToCart}
-                            disabled={adding || product.stock <= 0}
-                            className="flex items-center justify-center gap-2 w-full md:w-64 bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={adding || !inStock}
+                            className="btn btn-primary btn-lg w-full sm:w-64"
                         >
-                            <ShoppingCart size={18} />
+                            <ShoppingCart size={18} aria-hidden="true" />
 
                             {adding
                                 ? "Adding..."
-                                : "Add to Cart"}
+                                : "Add to cart"}
                         </button>
 
-                    </div>
-
-                    {/* Description */}
-                    <div className="border-t border-gray-200 mt-6 pt-6">
-
-                        <h2 className="font-semibold text-lg mb-3">
-                            Product Description
-                        </h2>
-
-                        <p className="text-gray-600 leading-relaxed">
-                            {product.description}
+                        <p aria-live="polite" className="mt-3 text-sm text-muted">
+                            {cartMessage}
+                            {cartMessage && isAuthenticated && (
+                                <>
+                                    {" "}
+                                    <Link to="/cart" className="btn btn-text">
+                                        View cart
+                                    </Link>
+                                </>
+                            )}
                         </p>
 
                     </div>
+
+                    {/* Facts */}
+                    <DataList
+                        items={facts}
+                        className="mt-6 border-t border-line"
+                    />
+
+                    {/* Description */}
+                    {product.description && (
+                        <div className="mt-6">
+
+                            <h2 className="mb-2 text-base font-semibold">
+                                Description
+                            </h2>
+
+                            <p className="leading-relaxed text-muted">
+                                {product.description}
+                            </p>
+
+                        </div>
+                    )}
 
                 </div>
 

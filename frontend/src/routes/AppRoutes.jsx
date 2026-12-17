@@ -1,4 +1,3 @@
-
 import { Routes, Route } from "react-router-dom";
 
 import MainLayout from "../layouts/MainLayout";
@@ -17,6 +16,7 @@ import Checkout from "../pages/Checkout";
 import Profile from "../pages/Profile";
 import Orders from "../pages/Orders";
 import OrderDetails from "../pages/OrderDetails";
+import NotFound from "../pages/NotFound";
 
 function AppRoutes() {
     return (
@@ -35,15 +35,16 @@ function AppRoutes() {
                     <Route path="/orders" element={<Orders />} />
                     <Route path="/orders/:id" element={<OrderDetails />} />
                 </Route>
-            </Route>
 
-            {/* Admin-only routes */}
+                {/* Admin-only routes (inside the main layout so the
+                    navbar and footer stay available) */}
                 <Route element={<AdminRoute />}>
-                    <Route
-                      path="/admin"
-                      element={<AdminDashboard />}
-                    />
+                    <Route path="/admin" element={<AdminDashboard />} />
                 </Route>
+
+                {/* Anything else */}
+                <Route path="*" element={<NotFound />} />
+            </Route>
 
             {/* Authentication routes */}
             <Route element={<AuthLayout />}>

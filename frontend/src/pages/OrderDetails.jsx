@@ -1,7 +1,12 @@
 
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 import api from '../services/api'
+import PageState from '../components/ui/PageState'
+import StatusBadge from '../components/ui/StatusBadge'
+import DataList from '../components/ui/DataList'
+import ProductImage from '../components/ui/ProductImage'
 
 function OrderDetails() {
   const { id } = useParams()
@@ -33,174 +38,162 @@ function OrderDetails() {
   }, [id])
 
   if (loading) {
-    return (
-      <div className="text-center py-20 text-gray-500">
-        Loading order details...
-      </div>
-    )
+    return <PageState kind="loading" message="Loading order details..." />
   }
 
   if (error || !order) {
     return (
-      <div className="text-center py-20">
-        <h2 className="text-2xl font-bold">
-          Order Not Found
-        </h2>
-
-        <p className="text-gray-500 mt-2">
-          {error || 'This order does not exist.'}
-        </p>
-
-        <Link
-          to="/orders"
-          className="text-blue-600 mt-4 inline-block"
-        >
-          Back to Orders
-        </Link>
-      </div>
+      <PageState
+        title="Order not found"
+        message={error || 'This order does not exist.'}
+        action={
+          <Link to="/orders" className="btn btn-secondary">
+            Back to orders
+          </Link>
+        }
+      />
     )
   }
 
   const address = order.shippingAddress
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-12">
+    <div className="page page-narrow">
 
-      <Link to="/orders" className="text-blue-600">
-        ← Back to Orders
+      <Link
+        to="/orders"
+        className="mb-6 inline-flex items-center gap-2 text-sm text-muted hover:text-ink"
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
+        Back to orders
       </Link>
 
-      <h1 className="text-3xl font-bold mt-6 mb-2">
-        Order Details
+      <h1 className="text-3xl font-semibold">
+        Order details
       </h1>
 
-      <p className="text-gray-500 mb-8">
-        Order #{order._id}
+      <p className="mt-2 break-all font-mono text-sm text-muted">
+        {order._id}
       </p>
 
-      {/* Order Information */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 mb-6">
+      <div className="mt-8 space-y-6">
 
-        <h2 className="font-bold text-xl mb-5">
-          Order Information
-        </h2>
+        {/* Order Information */}
+        <section className="panel p-5 sm:p-6">
 
-        <div className="space-y-3">
+          <h2 className="text-lg font-semibold">
+            Order information
+          </h2>
 
-          <p>
-            <span className="text-gray-500">Order Status:</span>{' '}
-            <span className="font-semibold">
-              {order.orderStatus}
-            </span>
-          </p>
+          <DataList
+            className="mt-2"
+            items={[
+              {
+                label: 'Order status',
+                value: <StatusBadge status={order.orderStatus} />,
+              },
+              { label: 'Payment method', value: order.paymentMethod },
+              {
+                label: 'Payment status',
+                value: <StatusBadge status={order.paymentStatus} />,
+              },
+              {
+                label: 'Order date',
+                value: new Date(order.createdAt).toLocaleDateString('en-IN'),
+              },
+            ]}
+          />
 
-          <p>
-            <span className="text-gray-500">Payment Method:</span>{' '}
-            {order.paymentMethod}
-          </p>
+        </section>
 
-          <p>
-            <span className="text-gray-500">Payment Status:</span>{' '}
-            {order.paymentStatus}
-          </p>
+        {/* Shipping Address */}
+        <section className="panel p-5 sm:p-6">
 
-          <p>
-            <span className="text-gray-500">Order Date:</span>{' '}
-            {new Date(order.createdAt).toLocaleDateString('en-IN')}
-          </p>
+          <h2 className="mb-3 text-lg font-semibold">
+            Shipping address
+          </h2>
 
-        </div>
-
-      </div>
-
-      {/* Shipping Address */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 mb-6">
-
-        <h2 className="font-bold text-xl mb-4">
-          Shipping Address
-        </h2>
-
-        <p className="font-medium">{address.fullName}</p>
-        <p className="text-gray-600">{address.phone}</p>
-        <p className="text-gray-600">{address.address}</p>
-        <p className="text-gray-600">
-          {address.city}, {address.state} - {address.postalCode}
-        </p>
-        <p className="text-gray-600">{address.country}</p>
-
-      </div>
-
-      {/* Ordered Products */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6">
-
-        <h2 className="font-bold text-xl mb-5">
-          Ordered Products
-        </h2>
-
-        {order.orderItems.map((item, index) => (
-
-          <div
-            key={item.product || index}
-            className="flex items-center justify-between gap-4 border-b py-4 last:border-b-0"
-          >
-
-            <div className="flex items-center gap-4">
-
-              {item.image && (
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="w-20 h-20 object-contain bg-gray-50 rounded-lg"
-                />
-              )}
-
-              <div>
-                <p className="font-medium">{item.name}</p>
-
-                <p className="text-sm text-gray-500">
-                  Quantity: {item.quantity}
-                </p>
-
-                <p className="text-sm text-gray-500">
-                  ₹{item.price.toLocaleString('en-IN')} each
-                </p>
-              </div>
-
-            </div>
-
-            <p className="font-semibold whitespace-nowrap">
-              ₹{(item.price * item.quantity).toLocaleString('en-IN')}
+          <address className="space-y-0.5 text-sm not-italic text-muted">
+            <p className="font-medium text-ink">{address.fullName}</p>
+            <p>{address.phone}</p>
+            <p>{address.address}</p>
+            <p>
+              {address.city}, {address.state} - {address.postalCode}
             </p>
+            <p>{address.country}</p>
+          </address>
 
-          </div>
+        </section>
 
-        ))}
+        {/* Ordered Products */}
+        <section className="panel p-5 sm:p-6">
 
-        <div className="border-t pt-5 mt-3 space-y-3">
+          <h2 className="text-lg font-semibold">
+            Items
+          </h2>
 
-          <div className="flex justify-between text-gray-600">
-            <span>Items Price</span>
-            <span>₹{order.itemsPrice.toLocaleString('en-IN')}</span>
-          </div>
+          <ul className="divide-y divide-line">
 
-          <div className="flex justify-between text-gray-600">
-            <span>Shipping</span>
-            <span>₹{order.shippingPrice.toLocaleString('en-IN')}</span>
-          </div>
+            {order.orderItems.map((item, index) => (
 
-          <div className="flex justify-between text-gray-600">
-            <span>Tax</span>
-            <span>₹{order.taxPrice.toLocaleString('en-IN')}</span>
-          </div>
+              <li
+                key={item.product || index}
+                className="flex items-center justify-between gap-4 py-4"
+              >
 
-          <div className="border-t pt-4 flex justify-between text-xl font-bold">
-            <span>Order Total</span>
-            <span>
-              ₹{order.totalPrice.toLocaleString('en-IN')}
-            </span>
-          </div>
+                <div className="flex min-w-0 items-center gap-4">
 
-        </div>
+                  <ProductImage
+                    src={item.image}
+                    alt={item.name}
+                    className="h-16 w-16 shrink-0"
+                    padding="p-1.5"
+                  />
+
+                  <div className="min-w-0">
+                    <p className="font-medium">{item.name}</p>
+
+                    <p className="figure text-sm text-muted">
+                      {item.quantity} × ₹{item.price.toLocaleString('en-IN')}
+                    </p>
+                  </div>
+
+                </div>
+
+                <p className="figure whitespace-nowrap font-semibold">
+                  ₹{(item.price * item.quantity).toLocaleString('en-IN')}
+                </p>
+
+              </li>
+
+            ))}
+
+          </ul>
+
+          <DataList
+            className="border-t border-line"
+            items={[
+              {
+                label: 'Items price',
+                value: `₹${order.itemsPrice.toLocaleString('en-IN')}`,
+              },
+              {
+                label: 'Shipping',
+                value: `₹${order.shippingPrice.toLocaleString('en-IN')}`,
+              },
+              {
+                label: 'Tax',
+                value: `₹${order.taxPrice.toLocaleString('en-IN')}`,
+              },
+              {
+                label: 'Order total',
+                value: `₹${order.totalPrice.toLocaleString('en-IN')}`,
+                strong: true,
+              },
+            ]}
+          />
+
+        </section>
 
       </div>
 

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Field from "../components/ui/Field";
 
 function Register() {
     const [formData, setFormData] = useState({
@@ -58,97 +59,75 @@ function Register() {
     };
 
     return (
-        <div className="max-w-md mx-auto px-6 py-12">
-            <h2 className="text-3xl font-bold text-gray-900 text-center mb-2">
-                Create Account
-            </h2>
+        <div>
+            <h1 className="text-2xl font-semibold">
+                Create account
+            </h1>
 
-            <p className="text-gray-500 text-center mb-8">
-                Join the ShopSphere community
+            <p className="mb-6 mt-1 text-sm text-muted">
+                Register to place and track orders.
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-5">
-                <div>
-                    <label className="block text-sm font-medium mb-2">
-                        Full Name
-                    </label>
+                <Field
+                    label="Full name"
+                    name="name"
+                    type="text"
+                    autoComplete="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    required
+                />
 
-                    <input
-                        type="text"
-                        name="name"
-                        value={formData.name}
-                        onChange={handleChange}
-                        placeholder="Enter your name"
-                        required
-                        className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                </div>
+                <Field
+                    label="Email address"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                />
 
-                <div>
-                    <label className="block text-sm font-medium mb-2">
-                        Email Address
-                    </label>
+                <Field
+                    label="Password"
+                    name="password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
+                />
 
-                    <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        placeholder="Enter your email"
-                        required
-                        className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                </div>
-
-                <div>
-                    <label className="block text-sm font-medium mb-2">
-                        Password
-                    </label>
-
-                    <input
-                        type="password"
-                        name="password"
-                        value={formData.password}
-                        onChange={handleChange}
-                        placeholder="Create a password"
-                        required
-                        className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                </div>
-
-                <div>
-                    <label className="block text-sm font-medium mb-2">
-                        Confirm Password
-                    </label>
-
-                    <input
-                        type="password"
-                        name="confirmPassword"
-                        value={formData.confirmPassword}
-                        onChange={handleChange}
-                        placeholder="Confirm your password"
-                        required
-                        className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                </div>
+                <Field
+                    label="Confirm password"
+                    name="confirmPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    value={formData.confirmPassword}
+                    onChange={handleChange}
+                    required
+                />
 
                 {error && (
-                    <p className="text-red-600 text-sm">{error}</p>
+                    <p role="alert" className="text-sm text-danger">
+                        {error}
+                    </p>
                 )}
 
                 <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-60"
+                    className="btn btn-primary btn-lg w-full"
                 >
-                    {loading ? "Creating Account..." : "Create Account"}
+                    {loading ? "Creating account..." : "Create account"}
                 </button>
             </form>
 
-            <p className="text-center text-sm text-gray-600 mt-6">
+            <p className="mt-6 text-center text-sm text-muted">
                 Already have an account?{" "}
-                <Link to="/login" className="text-blue-600 font-semibold">
-                    Login
+                <Link to="/login" className="btn btn-text">
+                    Log in
                 </Link>
             </p>
         </div>

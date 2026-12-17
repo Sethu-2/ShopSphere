@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../services/api'
+import PageState from '../components/ui/PageState'
+import StatusBadge from '../components/ui/StatusBadge'
 
 function Orders() {
   const [orders, setOrders] = useState([])
@@ -31,112 +33,81 @@ function Orders() {
   }, [])
 
   if (loading) {
-    return (
-      <div className="text-center py-20 text-gray-500">
-        Loading your orders...
-      </div>
-    )
+    return <PageState kind="loading" message="Loading your orders..." />
   }
 
   if (error) {
     return (
-      <div className="text-center py-20">
-        <p className="text-red-600">{error}</p>
-      </div>
+      <PageState
+        kind="error"
+        title="Could not load your orders"
+        message={error}
+      />
     )
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-12">
+    <div className="page page-narrow">
 
-      <h1 className="text-3xl font-bold mb-2">
-        My Orders
+      <h1 className="text-3xl font-semibold">
+        Orders
       </h1>
 
-      <p className="text-gray-500 mb-8">
-        View and track your purchases.
-      </p>
-
       {orders.length === 0 ? (
-        <div className="text-center py-16 border rounded-xl">
-          <h2 className="text-xl font-semibold">
-            No orders yet
-          </h2>
-
-          <p className="text-gray-500 mt-2">
-            Your purchases will appear here.
-          </p>
-
-          <Link
-            to="/products"
-            className="inline-block mt-6 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700"
-          >
-            Browse Products
-          </Link>
-        </div>
+        <PageState
+          title="No orders yet"
+          message="Your purchases will appear here."
+          action={
+            <Link to="/products" className="btn btn-primary">
+              Browse products
+            </Link>
+          }
+        />
       ) : (
 
-        <div className="space-y-5">
+        <ul className="panel mt-8 divide-y divide-line">
 
-          {orders.map((order) => (
+          {orders.map((order) => {
+            const itemCount = order.orderItems.reduce(
+              (sum, item) => sum + item.quantity,
+              0
+            )
 
-            <div
-              key={order._id}
-              className="bg-white border border-gray-200 rounded-xl p-6"
-            >
-
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-
-                <div>
-                  <p className="font-bold text-lg">
-                    Order #{order._id}
-                  </p>
-
-                  <p className="text-sm text-gray-500 mt-1">
-                    Placed on{' '}
-                    {new Date(order.createdAt).toLocaleDateString('en-IN')}
-                  </p>
-
-                  <p className="text-sm text-gray-500 mt-1">
-                    {order.orderItems.reduce(
-                      (sum, item) => sum + item.quantity,
-                      0
-                    )} items
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xl font-bold">
-                    ₹{order.totalPrice.toLocaleString('en-IN')}
-                  </p>
-
-                  <span className={`inline-block mt-2 px-3 py-1 rounded-full text-xs font-semibold ${
-                    order.orderStatus === 'DELIVERED'
-                      ? 'bg-green-100 text-green-700'
-                      : order.orderStatus === 'PENDING'
-                      ? 'bg-yellow-100 text-yellow-700'
-                      : order.orderStatus === 'CANCELLED'
-                      ? 'bg-red-100 text-red-700'
-                      : 'bg-blue-100 text-blue-700'
-                  }`}>
-                    {order.orderStatus}
-                  </span>
-                </div>
+            return (
+              <li key={order._id}>
 
                 <Link
                   to={`/orders/${order._id}`}
-                  className="text-blue-600 font-medium hover:underline"
+                  className="flex flex-col gap-3 p-5 transition-colors hover:bg-paper sm:flex-row sm:items-center sm:justify-between"
                 >
-                  View Details →
+
+                  <div>
+                    <p className="font-mono text-sm font-medium">
+                      #{order._id.slice(-8).toUpperCase()}
+                    </p>
+
+                    <p className="figure mt-1 text-sm text-muted">
+                      {new Date(order.createdAt).toLocaleDateString('en-IN')}
+                      {' · '}
+                      {itemCount} {itemCount === 1 ? 'item' : 'items'}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-6 sm:justify-end">
+                    <StatusBadge status={order.orderStatus} />
+
+                    <p className="figure font-semibold">
+                      ₹{order.totalPrice.toLocaleString('en-IN')}
+                    </p>
+                  </div>
+
                 </Link>
 
-              </div>
+              </li>
+            )
+          })}
 
-            </div>
-
-          ))}
-
-        </div>
+        </ul>
       )}
 
     </div>

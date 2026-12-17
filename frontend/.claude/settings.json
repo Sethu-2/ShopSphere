@@ -1,0 +1,15 @@
+
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
+      "Read(./.gitignore)",
+      "Edit(./.gitignore)",
+      "Read(./dist/**)",
+      "Edit(./dist/**)",
+      "Read(./node_modules/**)",
+      "Edit(./node_modules/**)"
+    ]
+  }
+}

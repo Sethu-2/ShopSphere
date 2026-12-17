@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Field from "../components/ui/Field";
 
 function Login() {
     const [formData, setFormData] = useState({
@@ -47,64 +48,63 @@ function Login() {
     };
 
     return (
-        <div className="max-w-md mx-auto px-6 py-12">
-            <h2 className="text-3xl font-bold text-gray-900 text-center mb-2">
-                Welcome Back
-            </h2>
+        <div>
+            <h1 className="text-2xl font-semibold">
+                Log in
+            </h1>
 
-            <p className="text-gray-500 text-center mb-8">
-                Login to your ShopSphere account
+            <p className="mb-6 mt-1 text-sm text-muted">
+                Welcome back to ShopSphere.
             </p>
 
+            {location.state?.message && (
+                <p
+                    role="status"
+                    className="mb-5 rounded-[6px] bg-success-tint p-3 text-sm text-success"
+                >
+                    {location.state.message}
+                </p>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-5">
-                <div>
-                    <label className="block text-sm font-medium mb-2">
-                        Email Address
-                    </label>
+                <Field
+                    label="Email address"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                />
 
-                    <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        placeholder="Enter your email"
-                        required
-                        className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                </div>
-
-                <div>
-                    <label className="block text-sm font-medium mb-2">
-                        Password
-                    </label>
-
-                    <input
-                        type="password"
-                        name="password"
-                        value={formData.password}
-                        onChange={handleChange}
-                        placeholder="Enter your password"
-                        required
-                        className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                </div>
+                <Field
+                    label="Password"
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
+                />
 
                 {error && (
-                    <p className="text-red-600 text-sm">{error}</p>
+                    <p role="alert" className="text-sm text-danger">
+                        {error}
+                    </p>
                 )}
 
                 <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:opacity-60"
+                    className="btn btn-primary btn-lg w-full"
                 >
-                    {loading ? "Logging in..." : "Login"}
+                    {loading ? "Logging in..." : "Log in"}
                 </button>
             </form>
 
-            <p className="text-center text-sm text-gray-600 mt-6">
+            <p className="mt-6 text-center text-sm text-muted">
                 Don't have an account?{" "}
-                <Link to="/register" className="text-blue-600 font-semibold">
+                <Link to="/register" className="btn btn-text">
                     Register
                 </Link>
             </p>
