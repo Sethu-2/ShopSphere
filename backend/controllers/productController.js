@@ -2,6 +2,38 @@
 const Product = require("../models/Product");
 const Category = require("../models/Category");
 const mongoose = require("mongoose");
+const uploadToCloudinary = require("../utils/uploadToCloudinary");
+
+// Convert images received through the request into an array
+const parseImages = (images) => {
+  if (!images) return [];
+
+  if (Array.isArray(images)) {
+    return images;
+  }
+
+  if (typeof images === "string") {
+    try {
+      const parsedImages = JSON.parse(images);
+      return Array.isArray(parsedImages) ? parsedImages : [images];
+    } catch {
+      return [images];
+    }
+  }
+
+  return [];
+};
+
+// Upload selected files to Cloudinary
+const uploadProductImages = async (files = []) => {
+  const uploadedImages = await Promise.all(
+    files.map((file) => uploadToCloudinary(file.buffer))
+  );
+
+  // Keep the existing Product schema compatible: images is [String]
+  return uploadedImages.map((image) => image.url);
+};
+
 
 // Create a new product
 const createProduct = async (req, res) => {
@@ -36,7 +68,12 @@ const createProduct = async (req, res) => {
       });
     }
 
-    // Create product
+    // Upload newly selected images to Cloudinary
+    const uploadedImageUrls = await uploadProductImages(req.files);
+
+    // Keep compatibility with existing image URLs if supplied
+    const existingImageUrls = parseImages(images);
+
     const product = await Product.create({
       name,
       description,
@@ -44,7 +81,7 @@ const createProduct = async (req, res) => {
       category,
       brand,
       stock,
-      images,
+      images: [...existingImageUrls, ...uploadedImageUrls],
       isFeatured,
     });
 
@@ -62,19 +99,17 @@ const createProduct = async (req, res) => {
 };
 
 
-
-
 // Get all products with search, category and price filtering
 const getAllProducts = async (req, res) => {
   try {
     const {
-  search,
-  category,
-  minPrice,
-  maxPrice,
-  page = 1,
-  limit = 10,
-} = req.query;
+      search,
+      category,
+      minPrice,
+      maxPrice,
+      page = 1,
+      limit = 10,
+    } = req.query;
 
     let query = {};
 
@@ -126,57 +161,54 @@ const getAllProducts = async (req, res) => {
     }
 
     // Sorting products
-const sort = {};
+    const sort = {};
 
-if (req.query.sort === "price_asc") {
-  sort.price = 1;
-} else if (req.query.sort === "price_desc") {
-  sort.price = -1;
-} else if (req.query.sort === "newest") {
-  sort.createdAt = -1;
-} else if (req.query.sort === "oldest") {
-  sort.createdAt = 1;
-}
+    if (req.query.sort === "price_asc") {
+      sort.price = 1;
+    } else if (req.query.sort === "price_desc") {
+      sort.price = -1;
+    } else if (req.query.sort === "newest") {
+      sort.createdAt = -1;
+    } else if (req.query.sort === "oldest") {
+      sort.createdAt = 1;
+    }
 
-// Pagination
-const currentPage = Number(page);
-const productsPerPage = Number(limit);
+    // Pagination
+    const currentPage = Number(page);
+    const productsPerPage = Number(limit);
 
-if (
-  !Number.isInteger(currentPage) ||
-  !Number.isInteger(productsPerPage) ||
-  currentPage < 1 ||
-  productsPerPage < 1 ||
-  productsPerPage > 100
-) {
-  return res.status(400).json({
-    message: "Invalid pagination parameters",
-  });
-}
+    if (
+      !Number.isInteger(currentPage) ||
+      !Number.isInteger(productsPerPage) ||
+      currentPage < 1 ||
+      productsPerPage < 1 ||
+      productsPerPage > 100
+    ) {
+      return res.status(400).json({
+        message: "Invalid pagination parameters",
+      });
+    }
 
-const skip = (currentPage - 1) * productsPerPage;
-
+    const skip = (currentPage - 1) * productsPerPage;
 
     const products = await Product.find(query)
-  .populate("category", "name")
-  .sort(sort)
-  .skip(skip)
-  .limit(productsPerPage);
+      .populate("category", "name")
+      .sort(sort)
+      .skip(skip)
+      .limit(productsPerPage);
 
-  const totalProducts = await Product.countDocuments(query);
-const totalPages = Math.ceil(totalProducts / productsPerPage);
+    const totalProducts = await Product.countDocuments(query);
+    const totalPages = Math.ceil(totalProducts / productsPerPage);
 
-    
-
-res.status(200).json({
-  message: "Products fetched successfully",
-  currentPage,
-  totalPages,
-  totalProducts,
-  productsPerPage,
-  count: products.length,
-  products,
-});
+    res.status(200).json({
+      message: "Products fetched successfully",
+      currentPage,
+      totalPages,
+      totalProducts,
+      productsPerPage,
+      count: products.length,
+      products,
+    });
 
   } catch (error) {
     res.status(500).json({
@@ -187,25 +219,20 @@ res.status(200).json({
 };
 
 
-
-
 // Get a single product by ID
 const getProductById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Check whether product ID is valid
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         message: "Invalid product ID",
       });
     }
 
-    // Find product and populate category
     const product = await Product.findById(id)
       .populate("category", "name");
 
-    // Check whether product exists
     if (!product) {
       return res.status(404).json({
         message: "Product not found",
@@ -231,14 +258,12 @@ const updateProduct = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Check whether product ID is valid
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         message: "Invalid product ID",
       });
     }
 
-    // Find product
     const product = await Product.findById(id);
 
     if (!product) {
@@ -267,10 +292,27 @@ const updateProduct = async (req, res) => {
       }
     }
 
-    // Update product
+    // Prepare fields to update
+    const updates = { ...req.body };
+
+    // Handle image URLs supplied directly, preserving backward compatibility
+    if (updates.images !== undefined) {
+      updates.images = parseImages(updates.images);
+    }
+
+    // Upload any newly selected images
+    const uploadedImageUrls = await uploadProductImages(req.files);
+
+    if (uploadedImageUrls.length > 0) {
+      const currentImages =
+        updates.images !== undefined ? updates.images : product.images;
+
+      updates.images = [...currentImages, ...uploadedImageUrls];
+    }
+
     const updatedProduct = await Product.findByIdAndUpdate(
       id,
-      { $set: req.body },
+      { $set: updates },
       { new: true, runValidators: true }
     ).populate("category", "name");
 
@@ -293,17 +335,14 @@ const deleteProduct = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Check whether product ID is valid
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         message: "Invalid product ID",
       });
     }
 
-    // Find and delete product
     const product = await Product.findByIdAndDelete(id);
 
-    // Check whether product exists
     if (!product) {
       return res.status(404).json({
         message: "Product not found",
@@ -329,5 +368,5 @@ module.exports = {
   getAllProducts,
   getProductById,
   updateProduct,
-  deleteProduct
+  deleteProduct,
 };

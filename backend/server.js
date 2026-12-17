@@ -16,6 +16,7 @@ const cartRoutes = require("./routes/cartRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const webhookRoutes = require("./routes/webhookRoutes");
+const uploadErrorMiddleware = require("./middleware/uploadErrorMiddleware");
 
 const app = express();
 
@@ -37,6 +38,8 @@ app.use("/api/products", productRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
+// Image upload error handling
+app.use(uploadErrorMiddleware);
 
 // Start server after database connection
 const startServer = async () => {
