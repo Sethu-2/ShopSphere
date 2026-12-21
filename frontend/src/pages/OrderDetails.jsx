@@ -14,6 +14,9 @@ function OrderDetails() {
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [cancelling, setCancelling] = useState(false)
+  const [cancelError, setCancelError] = useState('')
+  const [cancelSuccess, setCancelSuccess] = useState('')
 
   useEffect(() => {
     const fetchOrder = async () => {
@@ -37,6 +40,35 @@ function OrderDetails() {
     fetchOrder()
   }, [id])
 
+  const handleCancelOrder = async () => {
+    const confirmed = window.confirm(
+      'Are you sure you want to cancel this order?'
+    )
+
+    if (!confirmed) return
+
+    try {
+      setCancelling(true)
+      setCancelError('')
+      setCancelSuccess('')
+
+      const response = await api.put(`/orders/${id}/cancel`)
+
+      setOrder(response.data.order)
+
+      setCancelSuccess(
+        response.data.message || 'Order cancelled successfully.'
+      )
+    } catch (error) {
+      setCancelError(
+        error.response?.data?.message ||
+        'Unable to cancel your order. Please try again.'
+      )
+    } finally {
+      setCancelling(false)
+    }
+  }
+
   if (loading) {
     return <PageState kind="loading" message="Loading order details..." />
   }
@@ -56,6 +88,18 @@ function OrderDetails() {
   }
 
   const address = order.shippingAddress
+
+  // Match the cancellation rules enforced by the backend.
+  const cancellableStatuses = [
+    'PENDING',
+    'CONFIRMED',
+    'PROCESSING',
+  ]
+
+  const canCancelOrder =
+    cancellableStatuses.includes(order.orderStatus) &&
+    !order.isPaid &&
+    order.paymentStatus !== 'PAID'
 
   return (
     <div className="page page-narrow">
@@ -103,6 +147,45 @@ function OrderDetails() {
               },
             ]}
           />
+
+          {/* Cancellation Feedback */}
+          {cancelError && (
+            <div
+              role="alert"
+              className="mt-4 rounded-[6px] border border-danger/30 bg-danger-tint p-3 text-sm text-danger"
+            >
+              {cancelError}
+            </div>
+          )}
+
+          {cancelSuccess && (
+            <div
+              role="status"
+              className="mt-4 rounded-[6px] border border-success/30 bg-success-tint p-3 text-sm text-success"
+            >
+              {cancelSuccess}
+            </div>
+          )}
+
+          {/* Cancel Order Button */}
+          {canCancelOrder && (
+            <div className="mt-6 border-t border-line pt-5">
+
+              <button
+                type="button"
+                onClick={handleCancelOrder}
+                disabled={cancelling}
+                className="btn border border-danger/40 bg-surface text-danger hover:bg-danger-tint"
+              >
+                {cancelling ? 'Cancelling...' : 'Cancel Order'}
+              </button>
+
+              <p className="mt-2 text-xs text-muted">
+                You can cancel this order while it is eligible for cancellation.
+              </p>
+
+            </div>
+          )}
 
         </section>
 

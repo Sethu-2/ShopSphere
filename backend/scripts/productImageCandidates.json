@@ -1,0 +1,527 @@
+[
+  {
+    "name": "Samsung Galaxy S25",
+    "searchQuery": "Samsung Galaxy S25 smartphone",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Apple iPhone 16",
+    "searchQuery": "Apple iPhone 16 smartphone",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Lenovo IdeaPad Slim 5",
+    "searchQuery": "Lenovo IdeaPad Slim 5 laptop",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Apple iPad Air",
+    "searchQuery": "Apple iPad Air tablet",
+    "candidates": [
+      {
+        "fileTitle": "File:IPad Air.png",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/IPad_Air.png/1280px-IPad_Air.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:IPad_Air.png",
+        "license": "CC BY-SA 3.0",
+        "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Zach_Vega\" title=\"User:Zach Vega\">Zach Vega</a>",
+        "width": 1734,
+        "height": 2566
+      },
+      {
+        "fileTitle": "File:13 inch iPad Pro 2020 on a desk.jpg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/13_inch_iPad_Pro_2020_on_a_desk.jpg/1280px-13_inch_iPad_Pro_2020_on_a_desk.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:13_inch_iPad_Pro_2020_on_a_desk.jpg",
+        "license": "CC BY-SA 4.0",
+        "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Glide08&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Glide08 (page does not exist)\">Glide08</a>",
+        "width": 2328,
+        "height": 2302
+      },
+      {
+        "fileTitle": "File:IPad Air - Upright (51013603452).jpg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/IPad_Air_-_Upright_%2851013603452%29.jpg/1280px-IPad_Air_-_Upright_%2851013603452%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:IPad_Air_-_Upright_(51013603452).jpg",
+        "license": "CC BY 2.0",
+        "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/83136374@N05\">ajay_suresh</a>",
+        "width": 4952,
+        "height": 3714
+      },
+      {
+        "fileTitle": "File:IPad Air 2020 (51012790753).jpg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/IPad_Air_2020_%2851012790753%29.jpg/1280px-IPad_Air_2020_%2851012790753%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:IPad_Air_2020_(51012790753).jpg",
+        "license": "CC BY 2.0",
+        "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/83136374@N05\">ajay_suresh</a>",
+        "width": 4919,
+        "height": 3689
+      },
+      {
+        "fileTitle": "File:Magic Keyboard for iPad (51012789578).jpg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Magic_Keyboard_for_iPad_%2851012789578%29.jpg/1280px-Magic_Keyboard_for_iPad_%2851012789578%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Magic_Keyboard_for_iPad_(51012789578).jpg",
+        "license": "CC BY 2.0",
+        "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/83136374@N05\">ajay_suresh</a>",
+        "width": 4288,
+        "height": 3216
+      }
+    ],
+    "status": "candidates_found"
+  },
+  {
+    "name": "Sony WH-CH720N Headphones",
+    "searchQuery": "Sony WH CH720N headphones",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "JBL Flip 6 Speaker",
+    "searchQuery": "JBL Flip 6 portable speaker",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Canon EOS R50 Camera",
+    "searchQuery": "Canon EOS R50 camera",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Apple Watch SE",
+    "searchQuery": "Apple Watch SE smartwatch",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Logitech Pebble Keys 2",
+    "searchQuery": "Logitech Pebble Keys 2 keyboard",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Men's Classic Oxford Shirt",
+    "searchQuery": "Allen Solly men's Oxford shirt",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Women's Floral Midi Dress",
+    "searchQuery": "AND women floral midi dress",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Men's Slim Fit Jeans",
+    "searchQuery": "Levi's men's slim fit jeans",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Women's Everyday Sneakers",
+    "searchQuery": "Puma women's casual sneakers",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Classic Leatherette Handbag",
+    "searchQuery": "Lavie women's handbag",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Men's Casual Hoodie",
+    "searchQuery": "Roadster men's hoodie",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Women's Ethnic Kurta",
+    "searchQuery": "Biba women's printed kurta",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Unisex Running Shoes",
+    "searchQuery": "Adidas running shoes",
+    "candidates": [
+      {
+        "fileTitle": "File:Adidas Response Trail 16.jpg",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Adidas_Response_Trail_16.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Adidas_Response_Trail_16.jpg",
+        "license": "CC BY-SA 4.0",
+        "artist": "<a href=\"//commons.wikimedia.org/wiki/User:CLI\" title=\"User:CLI\">CLI</a>",
+        "width": 1275,
+        "height": 912
+      },
+      {
+        "fileTitle": "File:Adidas Running Shoe Demo.jpg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Adidas_Running_Shoe_Demo.jpg/1280px-Adidas_Running_Shoe_Demo.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Adidas_Running_Shoe_Demo.jpg",
+        "license": "CC BY-SA 3.0",
+        "artist": "<a href=\"https://en.wikipedia.org/wiki/User:Whoisjohngalt\" class=\"extiw\" title=\"en:User:Whoisjohngalt\">Whoisjohngalt</a>",
+        "width": 4128,
+        "height": 2322
+      },
+      {
+        "fileTitle": "File:Adidas Ultra Boost 4 running shoes.jpeg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Adidas_Ultra_Boost_4_running_shoes.jpeg/1280px-Adidas_Ultra_Boost_4_running_shoes.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Adidas_Ultra_Boost_4_running_shoes.jpeg",
+        "license": "CC BY-SA 4.0",
+        "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Dough4872\" title=\"User:Dough4872\">Dough4872</a>",
+        "width": 4032,
+        "height": 3024
+      },
+      {
+        "fileTitle": "File:Adidas Adizero Boston 12 Taipei Marathon Collaboration Edition.jpeg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Adidas_Adizero_Boston_12_Taipei_Marathon_Collaboration_Edition.jpeg/1280px-Adidas_Adizero_Boston_12_Taipei_Marathon_Collaboration_Edition.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Adidas_Adizero_Boston_12_Taipei_Marathon_Collaboration_Edition.jpeg",
+        "license": "CC BY-SA 4.0",
+        "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:SUNSmania41&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:SUNSmania41 (page does not exist)\">SUNSmania41</a>",
+        "width": 4032,
+        "height": 3024
+      }
+    ],
+    "status": "candidates_found"
+  },
+  {
+    "name": "Minimal Dial Wrist Watch",
+    "searchQuery": "Fossil minimalist analog wrist watch",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Digital Air Fryer 4.2L",
+    "searchQuery": "Philips air fryer",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Mixer Grinder 750W",
+    "searchQuery": "Preethi mixer grinder",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Drip Coffee Maker",
+    "searchQuery": "Havells drip coffee maker",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Non-Stick Cookware Set",
+    "searchQuery": "Prestige non stick cookware set",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Cotton Bedsheet Set",
+    "searchQuery": "Wakefit cotton bedsheet set",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Modern Table Lamp",
+    "searchQuery": "Home Centre modern table lamp",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Modular Storage Organizer",
+    "searchQuery": "Cello modular storage organizer",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Kitchen Storage Container Set",
+    "searchQuery": "Borosil kitchen storage containers",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Ergonomic Study Chair",
+    "searchQuery": "Green Soul ergonomic study chair",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Gentle Foaming Face Wash",
+    "searchQuery": "Cetaphil gentle foaming face wash",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Daily Hydration Moisturizer",
+    "searchQuery": "Neutrogena daily hydration moisturizer",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Ultra Light Sunscreen SPF 50",
+    "searchQuery": "Minimalist SPF 50 sunscreen",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Vitamin C Face Serum",
+    "searchQuery": "Plum vitamin C face serum",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Nourishing Shampoo",
+    "searchQuery": "Dove nourishing shampoo bottle",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Smoothening Conditioner",
+    "searchQuery": "L'Oreal Paris smoothening conditioner",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Everyday Nude Lipstick",
+    "searchQuery": "Maybelline nude lipstick",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Rechargeable Grooming Trimmer",
+    "searchQuery": "Philips rechargeable grooming trimmer",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Nourishing Body Lotion",
+    "searchQuery": "Nivea nourishing body lotion bottle",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Adjustable Dumbbell Pair",
+    "searchQuery": "Kore adjustable dumbbells",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Anti-Slip Yoga Mat",
+    "searchQuery": "Boldfit anti slip yoga mat",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Resistance Bands Set",
+    "searchQuery": "Strauss resistance bands set",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Speed Skipping Rope",
+    "searchQuery": "Cockatoo skipping rope",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "English Willow Cricket Bat",
+    "searchQuery": "SG English willow cricket bat",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Training Football Size 5",
+    "searchQuery": "Nivia size 5 football",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Lightweight Gym Duffel Bag",
+    "searchQuery": "Decathlon gym duffel bag",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Men's Training T-Shirt",
+    "searchQuery": "HRX men's training t shirt",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Digital Fitness Band",
+    "searchQuery": "boAt fitness band smartwatch",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "The Alchemist",
+    "searchQuery": "The Alchemist Paulo Coelho book cover",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Atomic Habits",
+    "searchQuery": "Atomic Habits James Clear book cover",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "JavaScript: The Definitive Guide",
+    "searchQuery": "JavaScript The Definitive Guide O'Reilly book cover",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Data Structures and Algorithms in Java",
+    "searchQuery": "Data Structures and Algorithms in Java textbook cover",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "A5 Ruled Notebook Set",
+    "searchQuery": "Classmate ruled notebook",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Undated Weekly Planner",
+    "searchQuery": "Factor Notes weekly planner notebook",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Gel Pen Pack of 10",
+    "searchQuery": "Pilot gel pen pack",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Watercolour Art Set",
+    "searchQuery": "Camel watercolour paint set",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Mesh Desk Organizer",
+    "searchQuery": "Kangaro mesh desk organizer",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Creative Building Blocks 300 pcs",
+    "searchQuery": "LEGO creative building blocks set",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Wooden Shape Sorter",
+    "searchQuery": "Shumee wooden shape sorter toy",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Family Board Game",
+    "searchQuery": "Hasbro family board game",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Remote Control Racing Car",
+    "searchQuery": "Webby remote control racing car toy",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Interactive Learning Tablet Toy",
+    "searchQuery": "VTech interactive learning tablet toy",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Soft Plush Teddy Bear",
+    "searchQuery": "Dimpy soft plush teddy bear",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Cotton Baby Blanket",
+    "searchQuery": "Babyhug cotton baby blanket",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Baby Feeding Starter Set",
+    "searchQuery": "Mee Mee baby feeding starter set",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Stacking Rings Toy",
+    "searchQuery": "Fisher Price stacking rings toy",
+    "candidates": [
+      {
+        "fileTitle": "File:A child playing with a Rock-a-Stack.jpg",
+        "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/A_child_playing_with_a_Rock-a-Stack.jpg/1280px-A_child_playing_with_a_Rock-a-Stack.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_child_playing_with_a_Rock-a-Stack.jpg",
+        "license": "CC BY-SA 4.0",
+        "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Shypoetess\" title=\"User:Shypoetess\">Shypoetess</a>",
+        "width": 2014,
+        "height": 2688
+      }
+    ],
+    "status": "candidates_found"
+  },
+  {
+    "name": "Polarized Wayfarer Sunglasses",
+    "searchQuery": "Fastrack polarized wayfarer sunglasses",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Classic Bifold Wallet",
+    "searchQuery": "WildHorn classic bifold wallet",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Reversible Casual Belt",
+    "searchQuery": "Woodland reversible casual belt",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Minimal Analog Watch",
+    "searchQuery": "Titan minimal analog wrist watch",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Everyday Laptop Backpack",
+    "searchQuery": "American Tourister laptop backpack",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Travel Organizer Pouch Set",
+    "searchQuery": "uppercase travel organizer pouch set",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Protective Laptop Sleeve 15.6-inch",
+    "searchQuery": "DailyObjects 15.6 inch laptop sleeve",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Premium Card Holder",
+    "searchQuery": "Hidesign leather card holder",
+    "candidates": [],
+    "status": "no_match"
+  },
+  {
+    "name": "Compact Travel Toiletry Kit",
+    "searchQuery": "Safari travel toiletry kit",
+    "candidates": [],
+    "status": "no_match"
+  }
+]

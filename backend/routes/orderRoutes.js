@@ -14,22 +14,27 @@ const {
 const protect = require("../middleware/authMiddleware");
 const admin = require("../middleware/adminMiddleware");
 
-// Checkout
+// Customer: Checkout
 router.post("/checkout", protect, checkoutOrder);
 
-// Get user's orders
+// Customer: Get own orders
 router.get("/my-orders", protect, getMyOrders);
-
-// Cancel order
-router.put("/:id/cancel", protect, cancelOrder);
 
 // Admin: Get all orders
 router.get("/admin/all", protect, admin, getAllOrders);
 
-// Get specific order
+// Admin: Update order status
+router.put(
+  "/admin/:id/status",
+  protect,
+  admin,
+  updateOrderStatus
+);
+
+// Customer: Cancel own order
+router.put("/:id/cancel", protect, cancelOrder);
+
+// Customer: Get specific order
 router.get("/:id", protect, getOrderById);
-
-
-router.get("/admin/all", protect, admin, getAllOrders);
 
 module.exports = router;
