@@ -38,6 +38,14 @@ const productSchema = new mongoose.Schema(
       min: 0,
     },
 
+    // Quantity temporarily allocated to customer orders
+    reservedStock: {
+      type: Number,
+      required: true,
+      default: 0,
+      min: 0,
+    },
+
     images: {
       type: [String],
       default: [],
