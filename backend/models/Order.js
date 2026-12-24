@@ -164,6 +164,34 @@ const orderSchema = new mongoose.Schema(
       default: "PENDING",
     },
 
+
+    // Tracks the inventory reservation lifecycle
+    inventoryStatus: {
+      type: String,
+      enum: [
+        "RESERVED",
+        "COMMITTED",
+        "RELEASED",
+        "EXPIRED",
+      ],
+    },
+
+    // Deadline for temporary stock reservation
+    reservationExpiresAt: {
+      type: Date,
+    },
+
+    // Time when stock was permanently deducted
+    inventoryCommittedAt: {
+      type: Date,
+    },
+
+    // Time when reserved stock was released
+    inventoryReleasedAt: {
+      type: Date,
+    },
+
+
     isPaid: {
       type: Boolean,
       default: false,
@@ -185,6 +213,11 @@ const orderSchema = new mongoose.Schema(
 // Indexes for efficient order queries
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ orderStatus: 1 });
+// Helps find orders with expired reservations
+orderSchema.index({
+  inventoryStatus: 1,
+  reservationExpiresAt: 1,
+});
 
 const Order = mongoose.model("Order", orderSchema);
 

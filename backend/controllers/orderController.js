@@ -1,9 +1,13 @@
-
 const mongoose = require("mongoose");
 const Cart = require("../models/Cart");
 const Product = require("../models/Product");
 const Order = require("../models/Order");
 
+const {
+  reserveInventory,
+  commitInventory,
+  releaseInventory,
+} = require("../utils/inventoryUtils");
 
 // Round monetary values to 2 decimal places
 const roundMoney = (amount) => Number(amount.toFixed(2));
@@ -64,7 +68,6 @@ const checkoutOrder = async (req, res) => {
 
     // Execute checkout operations atomically
     await session.withTransaction(async () => {
-
       // Find user's cart
       const cart = await Cart.findOne({
         user: userId,
@@ -79,7 +82,6 @@ const checkoutOrder = async (req, res) => {
 
       // Validate each cart item
       for (const cartItem of cart.items) {
-
         // Validate quantity
         if (
           !Number.isInteger(cartItem.quantity) ||
@@ -98,13 +100,6 @@ const checkoutOrder = async (req, res) => {
           throw new Error("PRODUCT_NOT_FOUND");
         }
 
-        // Check available stock
-        if (product.stock < cartItem.quantity) {
-          throw new Error(
-            `INSUFFICIENT_STOCK:${product.name}:${product.stock}`
-          );
-        }
-
         // Calculate item price using database values
         const itemTotal = roundMoney(
           product.price * cartItem.quantity
@@ -120,27 +115,27 @@ const checkoutOrder = async (req, res) => {
           price: product.price,
           quantity: cartItem.quantity,
         });
-
-        // Atomically deduct stock
-        const stockUpdate = await Product.updateOne(
-          {
-            _id: product._id,
-            stock: { $gte: cartItem.quantity },
-          },
-          {
-            $inc: {
-              stock: -cartItem.quantity,
-            },
-          },
-          { session }
-        );
-
-        if (stockUpdate.modifiedCount !== 1) {
-          throw new Error(
-            `INSUFFICIENT_STOCK:${product.name}:0`
-          );
-        }
       }
+
+      // Reserve inventory atomically
+      await reserveInventory(orderItems, session);
+
+      // COD orders are committed immediately.
+      // Online orders remain reserved until payment verification.
+      let inventoryStatus = "RESERVED";
+      let inventoryCommittedAt = null;
+
+      if (paymentMethod === "COD") {
+        await commitInventory(orderItems, session);
+        inventoryStatus = "COMMITTED";
+        inventoryCommittedAt = new Date();
+      }
+
+      // Give online customers 15 minutes to complete payment
+      const reservationExpiresAt =
+        paymentMethod === "ONLINE"
+          ? new Date(Date.now() + 15 * 60 * 1000)
+          : null;
 
       // MVP pricing policy
       const shippingPrice = 0;
@@ -173,6 +168,9 @@ const checkoutOrder = async (req, res) => {
             paymentStatus: "PENDING",
             orderStatus: "PENDING",
             isPaid: false,
+            inventoryStatus,
+            inventoryCommittedAt,
+            reservationExpiresAt,
           },
         ],
         { session }
@@ -189,9 +187,7 @@ const checkoutOrder = async (req, res) => {
       message: "Order placed successfully",
       order: createdOrder,
     });
-
   } catch (error) {
-
     // Handle known checkout errors
     if (error.message === "EMPTY_CART") {
       return res.status(400).json({
@@ -211,13 +207,12 @@ const checkoutOrder = async (req, res) => {
       });
     }
 
-    if (error.message.startsWith("INSUFFICIENT_STOCK:")) {
-      const [, productName, availableStock] =
-        error.message.split(":");
-
+    if (
+      typeof error.message === "string" &&
+      error.message.startsWith("INSUFFICIENT_STOCK:")
+    ) {
       return res.status(400).json({
-        message: `Insufficient stock for ${productName}`,
-        availableStock: Number(availableStock),
+        message: "Insufficient available stock for one or more products",
       });
     }
 
@@ -226,7 +221,6 @@ const checkoutOrder = async (req, res) => {
     return res.status(500).json({
       message: "Error processing checkout",
     });
-
   } finally {
     // Always close MongoDB session
     if (session) {
@@ -234,7 +228,6 @@ const checkoutOrder = async (req, res) => {
     }
   }
 };
-
 
 // Get all orders belonging to the logged-in user
 const getMyOrders = async (req, res) => {
@@ -258,7 +251,6 @@ const getMyOrders = async (req, res) => {
       count: orders.length,
       orders,
     });
-
   } catch (error) {
     console.error("Get orders error:", error);
 
@@ -267,7 +259,6 @@ const getMyOrders = async (req, res) => {
     });
   }
 };
-
 
 // Get details of a specific order
 const getOrderById = async (req, res) => {
@@ -297,7 +288,7 @@ const getOrderById = async (req, res) => {
       user: userId,
     });
 
-    // Check whether order exists and belongs to user
+    // Check whether order exists and belongs to the user
     if (!order) {
       return res.status(404).json({
         message: "Order not found",
@@ -308,7 +299,6 @@ const getOrderById = async (req, res) => {
       message: "Order retrieved successfully",
       order,
     });
-
   } catch (error) {
     console.error("Get order by ID error:", error);
 
@@ -318,8 +308,7 @@ const getOrderById = async (req, res) => {
   }
 };
 
-
-// Cancel an order and restore product stock
+// Cancel an order and restore product inventory
 const cancelOrder = async (req, res) => {
   let session;
 
@@ -350,7 +339,6 @@ const cancelOrder = async (req, res) => {
 
     // Execute cancellation atomically
     await session.withTransaction(async () => {
-
       // Find order belonging to logged-in user
       const order = await Order.findOne({
         _id: id,
@@ -385,25 +373,28 @@ const cancelOrder = async (req, res) => {
         throw new Error("REFUND_REQUIRED");
       }
 
-      // Restore stock for every ordered product
-      for (const item of order.orderItems) {
+      // Return inventory according to its current lifecycle state
+      if (order.inventoryStatus === "RESERVED") {
+        // Online order: release temporary reservation only
+        await releaseInventory(order.orderItems, session);
+      } else if (
+        order.inventoryStatus === "COMMITTED" ||
+        !order.inventoryStatus
+      ) {
+        // COD/committed order or legacy order: restore physical stock
+        for (const item of order.orderItems) {
+          const stockUpdate = await Product.updateOne(
+            { _id: item.product },
+            { $inc: { stock: item.quantity } },
+            { session }
+          );
 
-        const stockUpdate = await Product.updateOne(
-          {
-            _id: item.product,
-          },
-          {
-            $inc: {
-              stock: item.quantity,
-            },
-          },
-          { session }
-        );
-
-        // Ensure product still exists
-        if (stockUpdate.matchedCount !== 1) {
-          throw new Error("PRODUCT_NOT_FOUND");
+          if (stockUpdate.matchedCount !== 1) {
+            throw new Error("PRODUCT_NOT_FOUND");
+          }
         }
+      } else {
+        throw new Error("INVENTORY_ALREADY_RELEASED");
       }
 
       // Update order status
@@ -420,6 +411,8 @@ const cancelOrder = async (req, res) => {
         {
           $set: {
             orderStatus: "CANCELLED",
+            inventoryStatus: "RELEASED",
+            inventoryReleasedAt: new Date(),
           },
         },
         {
@@ -441,9 +434,7 @@ const cancelOrder = async (req, res) => {
       message: "Order cancelled successfully",
       order: cancelledOrder,
     });
-
   } catch (error) {
-
     // Handle known cancellation errors
     if (error.message === "ORDER_NOT_FOUND") {
       return res.status(404).json({
@@ -475,12 +466,17 @@ const cancelOrder = async (req, res) => {
       });
     }
 
+    if (error.message === "INVENTORY_ALREADY_RELEASED") {
+      return res.status(400).json({
+        message: "Inventory for this order has already been released or expired",
+      });
+    }
+
     console.error("Cancel order error:", error);
 
     return res.status(500).json({
       message: "Error cancelling order",
     });
-
   } finally {
     // Always close MongoDB session
     if (session) {
@@ -488,8 +484,6 @@ const cancelOrder = async (req, res) => {
     }
   }
 };
-
-
 
 // Update order status (Admin only)
 const updateOrderStatus = async (req, res) => {
@@ -518,10 +512,12 @@ const updateOrderStatus = async (req, res) => {
     };
 
     // Validate requested status
-    if (!Object.prototype.hasOwnProperty.call(
-      statusTransitions,
-      orderStatus
-    )) {
+    if (
+      !Object.prototype.hasOwnProperty.call(
+        statusTransitions,
+        orderStatus
+      )
+    ) {
       return res.status(400).json({
         message: "Invalid order status",
       });
@@ -567,7 +563,6 @@ const updateOrderStatus = async (req, res) => {
       message: "Order status updated successfully",
       order,
     });
-
   } catch (error) {
     console.error("Update order status error:", error);
 
@@ -577,8 +572,7 @@ const updateOrderStatus = async (req, res) => {
   }
 };
 
-
-
+// Get all orders (Admin only)
 const getAllOrders = async (req, res) => {
   try {
     const { status } = req.query;
@@ -612,7 +606,8 @@ const getAllOrders = async (req, res) => {
       limit > 100
     ) {
       return res.status(400).json({
-        message: "Invalid pagination values. Page must be at least 1 and limit must be between 1 and 100.",
+        message:
+          "Invalid pagination values. Page must be at least 1 and limit must be between 1 and 100.",
       });
     }
 
@@ -654,8 +649,6 @@ const getAllOrders = async (req, res) => {
     });
   }
 };
-
-
 
 module.exports = {
   checkoutOrder,

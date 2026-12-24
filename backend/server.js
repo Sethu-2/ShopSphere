@@ -22,6 +22,9 @@ const webhookRoutes = require("./routes/webhookRoutes");
 const uploadErrorMiddleware = require("./middleware/uploadErrorMiddleware");
 
 const app = express();
+const {
+  startReservationExpiryJob,
+} = require("./jobs/reservationExpiryJob");
 
 // Middleware
 app.use(cors());
@@ -49,11 +52,14 @@ const startServer = async () => {
     try {
         await connectDB();
 
-        const PORT = process.env.PORT || 5000;
+// Start automatic inventory reservation expiry
+startReservationExpiryJob();
 
-        app.listen(PORT, () => {
-            console.log(`ShopSphere server running on port ${PORT}`);
-        });
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+    console.log(`ShopSphere server running on port ${PORT}`);
+});
     } catch (error) {
         console.error("Server startup failed:", error.message);
         process.exit(1);
