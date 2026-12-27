@@ -1,7 +1,10 @@
 
 const mongoose = require("mongoose");
 
-// Products purchased in an order
+// --------------------------------------------------
+// ORDER ITEM
+// --------------------------------------------------
+
 const orderItemSchema = new mongoose.Schema(
   {
     product: {
@@ -9,22 +12,16 @@ const orderItemSchema = new mongoose.Schema(
       ref: "Product",
       required: true,
     },
-
     name: {
       type: String,
       required: true,
     },
-
-    image: {
-      type: String,
-    },
-
+    image: String,
     price: {
       type: Number,
       required: true,
       min: 0,
     },
-
     quantity: {
       type: Number,
       required: true,
@@ -34,55 +31,134 @@ const orderItemSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// Shipping address snapshot
+// --------------------------------------------------
+// SHIPPING ADDRESS
+// --------------------------------------------------
+
 const shippingAddressSchema = new mongoose.Schema(
   {
-    fullName: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
-    phone: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
-    address: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
-    city: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
-    state: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
-    postalCode: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-
-    country: {
-      type: String,
-      required: true,
-      trim: true,
-    },
+    fullName: { type: String, required: true, trim: true },
+    phone: { type: String, required: true, trim: true },
+    address: { type: String, required: true, trim: true },
+    city: { type: String, required: true, trim: true },
+    state: { type: String, required: true, trim: true },
+    postalCode: { type: String, required: true, trim: true },
+    country: { type: String, required: true, trim: true },
   },
   { _id: false }
 );
 
-// Main Order schema
+// --------------------------------------------------
+// ORDER STATUS HISTORY
+// --------------------------------------------------
+
+const statusHistorySchema = new mongoose.Schema({
+  status: {
+    type: String,
+    enum: [
+      "PENDING",
+      "CONFIRMED",
+      "PROCESSING",
+      "SHIPPED",
+      "DELIVERED",
+      "CANCELLED",
+    ],
+    required: true,
+  },
+  updatedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    default: null,
+  },
+  role: {
+    type: String,
+    enum: ["CUSTOMER", "ADMIN", "SYSTEM"],
+    required: true,
+  },
+  note: {
+    type: String,
+    trim: true,
+    maxlength: 300,
+  },
+  changedAt: {
+    type: Date,
+    default: Date.now,
+  },
+});
+
+// --------------------------------------------------
+// REFUND SCHEMA
+// --------------------------------------------------
+
+const refundSchema = new mongoose.Schema(
+  {
+    requestId: {
+      type: String,
+      required: true,
+    },
+
+    idempotencyKey: {
+      type: String,
+      required: true,
+    },
+
+    razorpayRefundId: {
+      type: String,
+      default: null,
+    },
+
+    amount: {
+      type: Number,
+      required: true,
+      min: 0.01,
+    },
+
+    status: {
+      type: String,
+      enum: [
+        "CREATED",
+        "PENDING",
+        "PROCESSED",
+        "FAILED",
+        "REVERSED",
+      ],
+      default: "CREATED",
+    },
+
+    reason: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+    },
+
+    failureReason: {
+      type: String,
+      default: null,
+    },
+
+    requestedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+
+    processedAt: {
+      type: Date,
+      default: null,
+    },
+
+    reversedAt: {
+      type: Date,
+      default: null,
+    },
+  },
+  { timestamps: true }
+);
+
+// --------------------------------------------------
+// MAIN ORDER SCHEMA
+// --------------------------------------------------
+
 const orderSchema = new mongoose.Schema(
   {
     user: {
@@ -137,19 +213,60 @@ const orderSchema = new mongoose.Schema(
       required: true,
     },
 
-    razorpayOrderId: {
-    type: String,
+    // ----------------------------------------------
+    // PAYMENT
+    // ----------------------------------------------
+
+    processedWebhookEvents: {
+      type: [String],
+      default: [],
     },
 
-    razorpayPaymentId: {
-    type: String,
-    },
+    razorpayOrderId: String,
+
+    razorpayPaymentId: String,
 
     paymentStatus: {
       type: String,
-      enum: ["PENDING", "PAID", "FAILED", "REFUNDED"],
+      enum: [
+        "PENDING",
+        "PAID",
+        "FAILED",
+        "PARTIALLY_REFUNDED",
+        "REFUNDED",
+      ],
       default: "PENDING",
     },
+
+    // ----------------------------------------------
+    // REFUND MANAGEMENT
+    // ----------------------------------------------
+
+    refunds: {
+      type: [refundSchema],
+      default: [],
+    },
+
+    refundedAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    refundStatus: {
+      type: String,
+      enum: [
+        "NONE",
+        "PENDING",
+        "PARTIALLY_REFUNDED",
+        "REFUNDED",
+      ],
+      default: "NONE",
+    },
+
+    // ----------------------------------------------
+    // ORDER STATUS
+    // ----------------------------------------------
 
     orderStatus: {
       type: String,
@@ -164,8 +281,15 @@ const orderSchema = new mongoose.Schema(
       default: "PENDING",
     },
 
+    statusHistory: {
+      type: [statusHistorySchema],
+      default: [],
+    },
 
-    // Tracks the inventory reservation lifecycle
+    // ----------------------------------------------
+    // INVENTORY
+    // ----------------------------------------------
+
     inventoryStatus: {
       type: String,
       enum: [
@@ -176,47 +300,48 @@ const orderSchema = new mongoose.Schema(
       ],
     },
 
-    // Deadline for temporary stock reservation
-    reservationExpiresAt: {
-      type: Date,
-    },
+    reservationExpiresAt: Date,
 
-    // Time when stock was permanently deducted
-    inventoryCommittedAt: {
-      type: Date,
-    },
+    inventoryCommittedAt: Date,
 
-    // Time when reserved stock was released
-    inventoryReleasedAt: {
-      type: Date,
-    },
+    inventoryReleasedAt: Date,
 
+    // ----------------------------------------------
+    // PAYMENT CONFIRMATION
+    // ----------------------------------------------
 
     isPaid: {
       type: Boolean,
       default: false,
     },
 
-    paidAt: {
-      type: Date,
-    },
+    paidAt: Date,
 
-    deliveredAt: {
-      type: Date,
-    },
+    deliveredAt: Date,
   },
   {
     timestamps: true,
   }
 );
 
-// Indexes for efficient order queries
+// --------------------------------------------------
+// INDEXES
+// --------------------------------------------------
+
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ orderStatus: 1 });
-// Helps find orders with expired reservations
+
 orderSchema.index({
   inventoryStatus: 1,
   reservationExpiresAt: 1,
+});
+
+orderSchema.index({
+  "refunds.razorpayRefundId": 1,
+});
+
+orderSchema.index({
+  "refunds.idempotencyKey": 1,
 });
 
 const Order = mongoose.model("Order", orderSchema);

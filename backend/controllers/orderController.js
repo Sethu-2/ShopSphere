@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 const Cart = require("../models/Cart");
 const Product = require("../models/Product");
@@ -82,7 +83,6 @@ const checkoutOrder = async (req, res) => {
 
       // Validate each cart item
       for (const cartItem of cart.items) {
-        // Validate quantity
         if (
           !Number.isInteger(cartItem.quantity) ||
           cartItem.quantity < 1
@@ -95,7 +95,6 @@ const checkoutOrder = async (req, res) => {
           cartItem.product
         ).session(session);
 
-        // Check whether product exists
         if (!product) {
           throw new Error("PRODUCT_NOT_FOUND");
         }
@@ -167,6 +166,18 @@ const checkoutOrder = async (req, res) => {
             paymentMethod,
             paymentStatus: "PENDING",
             orderStatus: "PENDING",
+
+            // Record initial order status
+            statusHistory: [
+              {
+                status: "PENDING",
+                updatedBy: userId,
+                role: "CUSTOMER",
+                note: "Order placed successfully",
+                changedAt: new Date(),
+              },
+            ],
+
             isPaid: false,
             inventoryStatus,
             inventoryCommittedAt,
@@ -212,7 +223,8 @@ const checkoutOrder = async (req, res) => {
       error.message.startsWith("INSUFFICIENT_STOCK:")
     ) {
       return res.status(400).json({
-        message: "Insufficient available stock for one or more products",
+        message:
+          "Insufficient available stock for one or more products",
       });
     }
 
@@ -232,7 +244,6 @@ const checkoutOrder = async (req, res) => {
 // Get all orders belonging to the logged-in user
 const getMyOrders = async (req, res) => {
   try {
-    // Get authenticated user's ID
     const userId = req.user?.userId;
 
     if (!userId) {
@@ -263,7 +274,6 @@ const getMyOrders = async (req, res) => {
 // Get details of a specific order
 const getOrderById = async (req, res) => {
   try {
-    // Get authenticated user's ID
     const userId = req.user?.userId;
 
     if (!userId) {
@@ -272,7 +282,6 @@ const getOrderById = async (req, res) => {
       });
     }
 
-    // Get order ID from URL parameters
     const { id } = req.params;
 
     // Validate MongoDB ObjectId
@@ -288,7 +297,6 @@ const getOrderById = async (req, res) => {
       user: userId,
     });
 
-    // Check whether order exists and belongs to the user
     if (!order) {
       return res.status(404).json({
         message: "Order not found",
@@ -308,53 +316,35 @@ const getOrderById = async (req, res) => {
   }
 };
 
-// Cancel an order and restore product inventory
-const cancelOrder = async (req, res) => {
-  let session;
+// Shared cancellation workflow for customers and admins
+const cancelOrderWithInventory = async ({ id, userId, role }) => {
+  const session = await mongoose.startSession();
+
+  let cancelledOrder;
 
   try {
-    // Get authenticated user's ID
-    const userId = req.user?.userId;
-
-    if (!userId) {
-      return res.status(401).json({
-        message: "Authentication required",
-      });
-    }
-
-    // Get order ID from URL parameters
-    const { id } = req.params;
-
-    // Validate MongoDB ObjectId
-    if (!mongoose.isObjectIdOrHexString(id)) {
-      return res.status(400).json({
-        message: "Invalid order ID",
-      });
-    }
-
-    // Start MongoDB session
-    session = await mongoose.startSession();
-
-    let cancelledOrder;
-
-    // Execute cancellation atomically
+    // Execute cancellation operations atomically
     await session.withTransaction(async () => {
-      // Find order belonging to logged-in user
-      const order = await Order.findOne({
-        _id: id,
-        user: userId,
-      }).session(session);
+      // Customers can only cancel their own orders.
+      // Admins can cancel any eligible order.
+      const filter = { _id: id };
+
+      if (role === "CUSTOMER") {
+        filter.user = userId;
+      }
+
+      const order = await Order.findOne(filter).session(session);
 
       if (!order) {
         throw new Error("ORDER_NOT_FOUND");
       }
 
-      // Check whether order is already cancelled
+      // Prevent duplicate cancellation
       if (order.orderStatus === "CANCELLED") {
         throw new Error("ORDER_ALREADY_CANCELLED");
       }
 
-      // Check whether order can be cancelled
+      // Only these order statuses are cancellable
       const cancellableStatuses = [
         "PENDING",
         "CONFIRMED",
@@ -365,23 +355,20 @@ const cancelOrder = async (req, res) => {
         throw new Error("ORDER_CANNOT_BE_CANCELLED");
       }
 
-      // Prevent cancellation of paid orders without refund handling
-      if (
-        order.isPaid ||
-        order.paymentStatus === "PAID"
-      ) {
+      // Paid orders require refund processing first
+      if (order.isPaid || order.paymentStatus === "PAID") {
         throw new Error("REFUND_REQUIRED");
       }
 
-      // Return inventory according to its current lifecycle state
+      // Restore inventory according to its lifecycle state
       if (order.inventoryStatus === "RESERVED") {
-        // Online order: release temporary reservation only
+        // Release temporary reservation without changing physical stock
         await releaseInventory(order.orderItems, session);
       } else if (
         order.inventoryStatus === "COMMITTED" ||
         !order.inventoryStatus
       ) {
-        // COD/committed order or legacy order: restore physical stock
+        // Restore physical stock for committed or legacy orders
         for (const item of order.orderItems) {
           const stockUpdate = await Product.updateOne(
             { _id: item.product },
@@ -397,37 +384,105 @@ const cancelOrder = async (req, res) => {
         throw new Error("INVENTORY_ALREADY_RELEASED");
       }
 
-      // Update order status
-      const updatedOrder = await Order.findOneAndUpdate(
-        {
-          _id: id,
-          user: userId,
-          orderStatus: {
-            $in: cancellableStatuses,
-          },
-          isPaid: false,
-          paymentStatus: { $ne: "PAID" },
-        },
-        {
-          $set: {
-            orderStatus: "CANCELLED",
-            inventoryStatus: "RELEASED",
-            inventoryReleasedAt: new Date(),
-          },
-        },
-        {
-          new: true,
-          runValidators: true,
-          session,
-        }
-      );
+      // Update order status and inventory lifecycle
+      order.orderStatus = "CANCELLED";
+      order.inventoryStatus = "RELEASED";
+      order.inventoryReleasedAt = new Date();
 
-      // Ensure order was successfully updated
-      if (!updatedOrder) {
-        throw new Error("ORDER_CANNOT_BE_CANCELLED");
-      }
+      // Record cancellation in order status history
+      order.statusHistory.push({
+        status: "CANCELLED",
+        updatedBy: userId || null,
+        role,
+        note:
+          role === "ADMIN"
+            ? "Order cancelled by admin"
+            : "Order cancelled by customer",
+        changedAt: new Date(),
+      });
 
-      cancelledOrder = updatedOrder;
+      await order.save({ session });
+
+      cancelledOrder = order;
+    });
+
+    return cancelledOrder;
+  } finally {
+    // Always close MongoDB session
+    await session.endSession();
+  }
+};
+
+// Handle errors from customer and admin cancellation
+const handleCancellationError = (error, res, action) => {
+  if (error.message === "ORDER_NOT_FOUND") {
+    return res.status(404).json({
+      message: "Order not found",
+    });
+  }
+
+  if (error.message === "ORDER_ALREADY_CANCELLED") {
+    return res.status(400).json({
+      message: "Order has already been cancelled",
+    });
+  }
+
+  if (error.message === "ORDER_CANNOT_BE_CANCELLED") {
+    return res.status(400).json({
+      message: "This order cannot be cancelled",
+    });
+  }
+
+  if (error.message === "REFUND_REQUIRED") {
+    return res.status(400).json({
+      message:
+        "Paid orders require refund processing before cancellation",
+    });
+  }
+
+  if (error.message === "PRODUCT_NOT_FOUND") {
+    return res.status(404).json({
+      message: "One or more ordered products no longer exist",
+    });
+  }
+
+  if (error.message === "INVENTORY_ALREADY_RELEASED") {
+    return res.status(400).json({
+      message:
+        "Inventory for this order has already been released or expired",
+    });
+  }
+
+  console.error(`${action} error:`, error);
+
+  return res.status(500).json({
+    message: "Error cancelling order",
+  });
+};
+
+// Cancel an order (Customer)
+const cancelOrder = async (req, res) => {
+  try {
+    const userId = req.user?.userId;
+    const { id } = req.params;
+
+    if (!userId) {
+      return res.status(401).json({
+        message: "Authentication required",
+      });
+    }
+
+    // Validate MongoDB ObjectId
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return res.status(400).json({
+        message: "Invalid order ID",
+      });
+    }
+
+    const cancelledOrder = await cancelOrderWithInventory({
+      id,
+      userId,
+      role: "CUSTOMER",
     });
 
     return res.status(200).json({
@@ -435,63 +490,14 @@ const cancelOrder = async (req, res) => {
       order: cancelledOrder,
     });
   } catch (error) {
-    // Handle known cancellation errors
-    if (error.message === "ORDER_NOT_FOUND") {
-      return res.status(404).json({
-        message: "Order not found",
-      });
-    }
-
-    if (error.message === "ORDER_ALREADY_CANCELLED") {
-      return res.status(400).json({
-        message: "Order has already been cancelled",
-      });
-    }
-
-    if (error.message === "ORDER_CANNOT_BE_CANCELLED") {
-      return res.status(400).json({
-        message: "This order cannot be cancelled",
-      });
-    }
-
-    if (error.message === "REFUND_REQUIRED") {
-      return res.status(400).json({
-        message: "Paid orders require refund processing before cancellation",
-      });
-    }
-
-    if (error.message === "PRODUCT_NOT_FOUND") {
-      return res.status(404).json({
-        message: "One or more ordered products no longer exist",
-      });
-    }
-
-    if (error.message === "INVENTORY_ALREADY_RELEASED") {
-      return res.status(400).json({
-        message: "Inventory for this order has already been released or expired",
-      });
-    }
-
-    console.error("Cancel order error:", error);
-
-    return res.status(500).json({
-      message: "Error cancelling order",
-    });
-  } finally {
-    // Always close MongoDB session
-    if (session) {
-      await session.endSession();
-    }
+    return handleCancellationError(error, res, "Customer cancellation");
   }
 };
 
 // Update order status (Admin only)
 const updateOrderStatus = async (req, res) => {
   try {
-    // Get order ID from URL
     const { id } = req.params;
-
-    // Get new status from request body
     const { orderStatus } = req.body || {};
 
     // Validate MongoDB ObjectId
@@ -501,11 +507,33 @@ const updateOrderStatus = async (req, res) => {
       });
     }
 
+    // Admin cancellation uses the shared cancellation workflow
+    if (orderStatus === "CANCELLED") {
+      try {
+        const cancelledOrder = await cancelOrderWithInventory({
+          id,
+          userId: req.user?.userId || null,
+          role: "ADMIN",
+        });
+
+        return res.status(200).json({
+          message: "Order cancelled successfully by admin",
+          order: cancelledOrder,
+        });
+      } catch (error) {
+        return handleCancellationError(
+          error,
+          res,
+          "Admin cancellation"
+        );
+      }
+    }
+
     // Define allowed status transitions
     const statusTransitions = {
-      PENDING: ["CONFIRMED", "CANCELLED"],
-      CONFIRMED: ["PROCESSING", "CANCELLED"],
-      PROCESSING: ["SHIPPED", "CANCELLED"],
+      PENDING: ["CONFIRMED"],
+      CONFIRMED: ["PROCESSING"],
+      PROCESSING: ["SHIPPED"],
       SHIPPED: ["DELIVERED"],
       DELIVERED: [],
       CANCELLED: [],
@@ -543,14 +571,26 @@ const updateOrderStatus = async (req, res) => {
     }
 
     // Prevent delivery before payment
-    if (orderStatus === "DELIVERED" && !order.isPaid) {
+    if (
+      orderStatus === "DELIVERED" &&
+      !order.isPaid
+    ) {
       return res.status(400).json({
         message: "Cannot deliver an unpaid order",
       });
     }
 
-    // Update order status
+    // Update current order status
     order.orderStatus = orderStatus;
+
+    // Record every admin status transition
+    order.statusHistory.push({
+      status: orderStatus,
+      updatedBy: req.user?.userId || null,
+      role: "ADMIN",
+      note: "Order status updated by admin",
+      changedAt: new Date(),
+    });
 
     // Record delivery date
     if (orderStatus === "DELIVERED") {

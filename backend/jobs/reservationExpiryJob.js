@@ -37,9 +37,18 @@ const expireReservation = async (orderId) => {
       order.inventoryReleasedAt = new Date();
 
       // Expired unpaid orders cannot proceed
-      order.orderStatus = "CANCELLED";
+order.orderStatus = "CANCELLED";
 
-      await order.save({ session });
+// Record automatic cancellation
+order.statusHistory.push({
+  status: "CANCELLED",
+  updatedBy: null,
+  role: "SYSTEM",
+  note: "Order automatically cancelled because inventory reservation expired",
+  changedAt: new Date(),
+});
+
+await order.save({ session });
 
       didExpire = true;
     });

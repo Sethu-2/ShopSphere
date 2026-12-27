@@ -6,6 +6,9 @@ const crypto = require("crypto");
 const {
   commitInventory,
 } = require("../utils/inventoryUtils");
+const {
+  handleRefundWebhook,
+} = require("./refundController");
 
 // Shared transactional handler for payment verification and webhooks
 const commitCapturedPayment = async ({
@@ -430,6 +433,209 @@ const handlePaymentFailure = async (req, res) => {
   }
 };
 
+
+const processRefundWebhook = async (event, eventId) => {
+  const refund = event.payload?.refund?.entity;
+
+  if (
+    !refund?.id ||
+    !refund?.payment_id ||
+    !["created", "pending", "processed", "failed"].includes(
+      refund.status
+    )
+  ) {
+    throw new Error("INVALID_REFUND_WEBHOOK_PAYLOAD");
+  }
+
+  const statusMap = {
+    created: "CREATED",
+    pending: "PENDING",
+    processed: "PROCESSED",
+    failed: "FAILED",
+  };
+
+  const newStatus = statusMap[refund.status];
+
+  // Find the ShopSphere order using its Razorpay payment ID
+  const order = await Order.findOne({
+    razorpayPaymentId: refund.payment_id,
+    "refunds.razorpayRefundId": refund.id,
+  });
+
+  if (!order) {
+    console.error(
+      "Refund webhook: matching ShopSphere refund not found",
+      refund.id
+    );
+
+    // Acknowledge unmatched events to avoid endless retries.
+    // Reconcile manually if this is an unexpected refund.
+    return { unmatched: true };
+  }
+
+  // Reject duplicate event deliveries atomically.
+  const updatedOrder = await Order.findOneAndUpdate(
+    {
+      _id: order._id,
+      processedWebhookEvents: { $ne: eventId },
+      refunds: {
+  $elemMatch: {
+    razorpayRefundId: refund.id,
+    status: { $in: ["CREATED", "PENDING"] },
+  },
+},
+    },
+    {
+      $set: {
+        "refunds.$[item].status": newStatus,
+        "refunds.$[item].failureReason":
+          newStatus === "FAILED"
+            ? "Razorpay reported refund failure"
+            : null,
+        "refunds.$[item].processedAt":
+          newStatus === "PROCESSED" ? new Date() : null,
+      },
+      $addToSet: {
+        processedWebhookEvents: eventId,
+      },
+    },
+    {
+      arrayFilters: [
+  {
+    "item.razorpayRefundId": refund.id,
+    "item.status": { $in: ["CREATED", "PENDING"] },
+  },
+],
+      returnDocument: "after",
+    }
+  );
+
+  if (!updatedOrder) {
+    const latestOrder = await Order.findById(order._id);
+
+    if (latestOrder?.processedWebhookEvents.includes(eventId)) {
+      return { duplicate: true };
+    }
+
+    const existingRefund = latestOrder?.refunds.find(
+  (item) => item.razorpayRefundId === refund.id
+);
+
+if (
+  existingRefund &&
+  ["PROCESSED", "FAILED", "REVERSED"].includes(
+    existingRefund.status
+  )
+) {
+  await Order.updateOne(
+    { _id: order._id },
+    { $addToSet: { processedWebhookEvents: eventId } }
+  );
+
+  return { ignored: true, status: existingRefund.status };
+}
+
+
+
+    throw new Error("REFUND_WEBHOOK_UPDATE_FAILED");
+  }
+
+  // Calculate processed and pending refund totals from saved records.
+  // Use a pipeline update to keep the summary consistent.
+  const processedTotal = {
+    $sum: {
+      $map: {
+        input: {
+          $filter: {
+            input: { $ifNull: ["$refunds", []] },
+            as: "item",
+            cond: { $eq: ["$$item.status", "PROCESSED"] },
+          },
+        },
+        as: "item",
+        in: "$$item.amount",
+      },
+    },
+  };
+
+  const pendingTotal = {
+    $sum: {
+      $map: {
+        input: {
+          $filter: {
+            input: { $ifNull: ["$refunds", []] },
+            as: "item",
+            cond: {
+              $in: ["$$item.status", ["CREATED", "PENDING"]],
+            },
+          },
+        },
+        as: "item",
+        in: "$$item.amount",
+      },
+    },
+  };
+
+  await Order.updateOne(
+    { _id: order._id },
+    [
+      {
+        $set: {
+          refundedAmount: processedTotal,
+
+          refundStatus: {
+            $switch: {
+              branches: [
+                {
+                  case: { $gt: [pendingTotal, 0] },
+                  then: "PENDING",
+                },
+                {
+                  case: {
+                    $gte: [processedTotal, "$totalPrice"],
+                  },
+                  then: "REFUNDED",
+                },
+                {
+                  case: { $gt: [processedTotal, 0] },
+                  then: "PARTIALLY_REFUNDED",
+                },
+              ],
+              default: "NONE",
+            },
+          },
+
+          paymentStatus: {
+            $switch: {
+              branches: [
+                {
+                  case: {
+                    $gte: [processedTotal, "$totalPrice"],
+                  },
+                  then: "REFUNDED",
+                },
+                {
+                  case: { $gt: [processedTotal, 0] },
+                  then: "PARTIALLY_REFUNDED",
+                },
+              ],
+              default: "$paymentStatus",
+            },
+          },
+        },
+      },
+    ],
+    { updatePipeline: true }
+  );
+
+  return {
+    processed: true,
+    refundId: refund.id,
+    status: newStatus,
+  };
+};
+
+
 // Handle Razorpay webhook
 const handleRazorpayWebhook = async (req, res) => {
   try {
@@ -488,10 +694,58 @@ const handleRazorpayWebhook = async (req, res) => {
       req.body.toString("utf8")
     );
 
-    if (
-      event.event !== "payment.captured" &&
-      event.event !== "payment.failed"
-    ) {
+    // Process Razorpay refund events
+if (
+  [
+    "refund.created",
+    "refund.processed",
+    "refund.failed",
+  ].includes(event.event)
+) {
+  const eventId = req.headers["x-razorpay-event-id"];
+
+  if (
+    typeof eventId !== "string" ||
+    eventId.length === 0 ||
+    eventId.length > 255
+  ) {
+    return res.status(400).json({
+      message: "Missing or invalid Razorpay event ID",
+    });
+  }
+
+  const result = await processRefundWebhook(event, eventId);
+
+  return res.status(200).json({
+    message: result.duplicate
+      ? "Duplicate refund event ignored"
+      : result.unmatched
+        ? "Refund event received; reconciliation required"
+        : "Refund event processed successfully",
+    ...result,
+  });
+}
+
+
+
+    const supportedEvents = [
+  "payment.captured",
+  "payment.failed",
+  "refund.created",
+  "refund.processed",
+  "refund.failed",
+];
+
+if (!supportedEvents.includes(event.event)) {
+  return res.status(200).json({
+    message: "Event received but not processed",
+  });
+}
+
+// Process refund events separately.
+if (event.event.startsWith("refund.")) {
+  return handleRefundWebhook(event, res);
+} {
       return res.status(200).json({
         message: "Event received but not processed",
       });
