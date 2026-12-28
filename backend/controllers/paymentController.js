@@ -28,25 +28,54 @@ const commitCapturedPayment = async ({
 
       if (!order) throw new Error("ORDER_NOT_FOUND");
 
-      // Allow safe retries of the same payment
-      if (order.isPaid || order.paymentStatus === "PAID") {
+      if (order.paymentMethod !== "ONLINE") {
+        throw new Error("ONLINE_PAYMENT_REQUIRED");
+      }
+
+      // Safe retry: the same capture may be delivered by both verification
+      // and webhook, including after a cancelled order was paid late.
+      if (order.isPaid || ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"].includes(order.paymentStatus)) {
         if (
           order.razorpayPaymentId === paymentId &&
-          order.inventoryStatus === "COMMITTED"
+          (order.inventoryStatus === "COMMITTED" ||
+            (order.orderStatus === "CANCELLED" &&
+              order.inventoryStatus === "RELEASED"))
         ) {
-          result = { order, alreadyProcessed: true };
+          result = {
+            order,
+            alreadyProcessed: true,
+            lateCapture:
+              order.orderStatus === "CANCELLED" &&
+              !(order.paymentStatus === "REFUNDED" &&
+                order.refundStatus === "REFUNDED"),
+          };
           return;
         }
 
         throw new Error("DIFFERENT_PAYMENT_RECORDED");
       }
 
-      if (order.paymentMethod !== "ONLINE") {
-        throw new Error("ONLINE_PAYMENT_REQUIRED");
-      }
-
+      // Cancellation may win the race while Razorpay is completing payment.
+      // Record the captured payment so the existing admin refund workflow can
+      // refund it, but never recommit or restore inventory for a cancelled order.
       if (order.orderStatus === "CANCELLED") {
-        throw new Error("ORDER_CANCELLED");
+        if (order.inventoryStatus !== "RELEASED") {
+          throw new Error("CANCELLED_ORDER_INVENTORY_NOT_RELEASED");
+        }
+
+        order.razorpayPaymentId = paymentId;
+        order.paymentStatus = "PAID";
+        order.isPaid = true;
+        order.paidAt = new Date();
+
+        await order.save({ session });
+
+        result = {
+          order,
+          alreadyProcessed: false,
+          lateCapture: true,
+        };
+        return;
       }
 
       if (order.inventoryStatus !== "RESERVED") {
@@ -60,7 +89,7 @@ const commitCapturedPayment = async ({
         throw new Error("RESERVATION_EXPIRED");
       }
 
-      // Permanently deduct reserved inventory
+      // Permanently deduct reserved inventory only for an active order.
       await commitInventory(order.orderItems, session);
 
       order.razorpayPaymentId = paymentId;
@@ -76,6 +105,7 @@ const commitCapturedPayment = async ({
       result = {
         order,
         alreadyProcessed: false,
+        lateCapture: false,
       };
     });
 
@@ -106,6 +136,11 @@ const sendCaptureError = (res, error) => {
     ORDER_CANCELLED: [
       409,
       "Payment was captured but the order is cancelled. Manual refund review is required",
+    ],
+
+    CANCELLED_ORDER_INVENTORY_NOT_RELEASED: [
+      409,
+      "Payment was captured for a cancelled order, but its inventory state is inconsistent. Admin reconciliation is required",
     ],
 
     INVENTORY_NOT_RESERVED: [
@@ -341,15 +376,19 @@ const verifyPayment = async (req, res) => {
     });
 
     return res.status(200).json({
-      message: result.alreadyProcessed
-        ? "Payment was already verified"
-        : "Payment verified successfully",
+      message: result.lateCapture
+        ? "Payment was captured after cancellation. Inventory was not committed; an admin refund is required."
+        : result.alreadyProcessed
+          ? "Payment was already verified"
+          : "Payment verified successfully",
 
       orderId: result.order._id,
+      orderStatus: result.order.orderStatus,
       paymentStatus: result.order.paymentStatus,
       inventoryStatus: result.order.inventoryStatus,
       isPaid: result.order.isPaid,
       paidAt: result.order.paidAt,
+      refundRequired: result.lateCapture,
     });
 
   } catch (error) {
@@ -802,9 +841,15 @@ if (event.event.startsWith("refund.")) {
       });
 
       return res.status(200).json({
-        message: result.alreadyProcessed
-          ? "Payment event already processed"
-          : "Payment captured and inventory committed",
+        message: result.lateCapture
+          ? "Late payment capture recorded for cancelled order; admin refund required"
+          : result.alreadyProcessed
+            ? "Payment event already processed"
+            : "Payment captured and inventory committed",
+        orderId: result.order._id,
+        paymentStatus: result.order.paymentStatus,
+        inventoryStatus: result.order.inventoryStatus,
+        refundRequired: result.lateCapture,
       });
     }
 

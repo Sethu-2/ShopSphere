@@ -8,7 +8,9 @@ const {
   getOrderById,
   cancelOrder,
   updateOrderStatus,
+  collectCODPayment,
   getAllOrders,
+  getAdminOrderById,
 } = require("../controllers/orderController");
 
 const protect = require("../middleware/authMiddleware");
@@ -23,12 +25,28 @@ router.get("/my-orders", protect, getMyOrders);
 // Admin: Get all orders
 router.get("/admin/all", protect, admin, getAllOrders);
 
+// Admin: Get complete details of a specific order
+router.get(
+  "/admin/:id",
+  protect,
+  admin,
+  getAdminOrderById
+);
+
 // Admin: Update order status
 router.put(
   "/admin/:id/status",
   protect,
   admin,
   updateOrderStatus
+);
+
+// Admin: Record payment collected for a COD order
+router.put(
+  "/admin/:id/collect-cod",
+  protect,
+  admin,
+  collectCODPayment
 );
 
 // Customer: Cancel own order

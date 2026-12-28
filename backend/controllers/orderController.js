@@ -170,6 +170,7 @@ const checkoutOrder = async (req, res) => {
             // Record initial order status
             statusHistory: [
               {
+                previousStatus: null,
                 status: "PENDING",
                 updatedBy: userId,
                 role: "CUSTOMER",
@@ -316,6 +317,47 @@ const getOrderById = async (req, res) => {
   }
 };
 
+
+
+// Get complete order details (Admin only)
+const getAdminOrderById = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Validate MongoDB ObjectId
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return res.status(400).json({
+        message: "Invalid order ID",
+      });
+    }
+
+    // Fetch complete order with customer and audit information
+    const order = await Order.findById(id)
+      .populate("user", "name email createdAt")
+      .populate("statusHistory.updatedBy", "name email")
+      .populate("refunds.requestedBy", "name email");
+
+    if (!order) {
+      return res.status(404).json({
+        message: "Order not found",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Admin order details retrieved successfully",
+      order,
+    });
+  } catch (error) {
+    console.error("Admin order details error:", error);
+
+    return res.status(500).json({
+      message: "Error retrieving admin order details",
+    });
+  }
+};
+
+
+
 // Shared cancellation workflow for customers and admins
 const cancelOrderWithInventory = async ({ id, userId, role }) => {
   const session = await mongoose.startSession();
@@ -355,8 +397,33 @@ const cancelOrderWithInventory = async ({ id, userId, role }) => {
         throw new Error("ORDER_CANNOT_BE_CANCELLED");
       }
 
-      // Paid orders require refund processing first
-      if (order.isPaid || order.paymentStatus === "PAID") {
+      // A captured online payment can be cancelled only after its full
+      // refund has been confirmed by Razorpay and synchronized to the order.
+      const refundedAmountPaise = Math.round(
+        Number(order.refundedAmount || 0) * 100
+      );
+      const totalAmountPaise = Math.round(
+        Number(order.totalPrice || 0) * 100
+      );
+
+      const isFullyRefundedOnlineOrder =
+        order.paymentMethod === "ONLINE" &&
+        order.isPaid === true &&
+        order.paymentStatus === "REFUNDED" &&
+        order.refundStatus === "REFUNDED" &&
+        refundedAmountPaise >= totalAmountPaise;
+
+      const paymentWasRecorded =
+        order.isPaid === true ||
+        ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"].includes(
+          order.paymentStatus
+        );
+
+      if (paymentWasRecorded && !isFullyRefundedOnlineOrder) {
+        if (order.paymentMethod === "COD") {
+          throw new Error("COD_MANUAL_REFUND_REQUIRED");
+        }
+
         throw new Error("REFUND_REQUIRED");
       }
 
@@ -384,6 +451,9 @@ const cancelOrderWithInventory = async ({ id, userId, role }) => {
         throw new Error("INVENTORY_ALREADY_RELEASED");
       }
 
+      // Capture the current status before changing it
+      const previousStatus = order.orderStatus;
+
       // Update order status and inventory lifecycle
       order.orderStatus = "CANCELLED";
       order.inventoryStatus = "RELEASED";
@@ -391,6 +461,7 @@ const cancelOrderWithInventory = async ({ id, userId, role }) => {
 
       // Record cancellation in order status history
       order.statusHistory.push({
+        previousStatus,
         status: "CANCELLED",
         updatedBy: userId || null,
         role,
@@ -434,9 +505,18 @@ const handleCancellationError = (error, res, action) => {
   }
 
   if (error.message === "REFUND_REQUIRED") {
-    return res.status(400).json({
+    return res.status(409).json({
       message:
-        "Paid orders require refund processing before cancellation",
+        "The online payment must be fully refunded and confirmed before the order can be cancelled. Create a full refund through the admin refund endpoint, then retry cancellation after the refund status becomes REFUNDED.",
+      requiredPaymentStatus: "REFUNDED",
+      requiredRefundStatus: "REFUNDED",
+    });
+  }
+
+  if (error.message === "COD_MANUAL_REFUND_REQUIRED") {
+    return res.status(409).json({
+      message:
+        "This COD order has already been paid in cash. A manual cash refund must be completed before cancellation. Razorpay refunds cannot be used for COD orders.",
     });
   }
 
@@ -573,18 +653,22 @@ const updateOrderStatus = async (req, res) => {
     // Prevent delivery before payment
     if (
       orderStatus === "DELIVERED" &&
-      !order.isPaid
+      (!order.isPaid || order.paymentStatus !== "PAID")
     ) {
       return res.status(400).json({
         message: "Cannot deliver an unpaid order",
       });
     }
 
+    // Capture the current status before changing it
+    const previousStatus = order.orderStatus;
+
     // Update current order status
     order.orderStatus = orderStatus;
 
     // Record every admin status transition
     order.statusHistory.push({
+      previousStatus,
       status: orderStatus,
       updatedBy: req.user?.userId || null,
       role: "ADMIN",
@@ -608,6 +692,144 @@ const updateOrderStatus = async (req, res) => {
 
     return res.status(500).json({
       message: "Error updating order status",
+    });
+  }
+};
+
+// Record collection of a Cash on Delivery payment (Admin only)
+const collectCODPayment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const adminId = req.user?.userId;
+    const { note } = req.body || {};
+
+    if (!adminId) {
+      return res.status(401).json({
+        message: "Authentication required",
+      });
+    }
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return res.status(400).json({
+        message: "Invalid order ID",
+      });
+    }
+
+    if (
+      note !== undefined &&
+      (typeof note !== "string" || note.trim().length > 300)
+    ) {
+      return res.status(400).json({
+        message: "Payment collection note must be a string of at most 300 characters",
+      });
+    }
+
+    // Read first to provide clear errors and make retries idempotent.
+    const existingOrder = await Order.findById(id);
+
+    if (!existingOrder) {
+      return res.status(404).json({
+        message: "Order not found",
+      });
+    }
+
+    if (existingOrder.paymentMethod !== "COD") {
+      return res.status(400).json({
+        message: "COD collection can only be recorded for Cash on Delivery orders",
+      });
+    }
+
+    // A repeated request must not create a second collection record.
+    if (existingOrder.isPaid && existingOrder.paymentStatus === "PAID") {
+      if (!existingOrder.codCollectedAt) {
+        return res.status(409).json({
+          message: "This order is already marked as paid, but has no COD collection record. Review the order before proceeding.",
+        });
+      }
+
+      return res.status(200).json({
+        message: "COD payment was already recorded",
+        alreadyRecorded: true,
+        order: existingOrder,
+      });
+    }
+
+    if (existingOrder.orderStatus !== "SHIPPED") {
+      return res.status(400).json({
+        message: "COD payment can only be collected when the order is in SHIPPED status",
+        currentOrderStatus: existingOrder.orderStatus,
+      });
+    }
+
+    if (existingOrder.isPaid || existingOrder.paymentStatus !== "PENDING") {
+      return res.status(409).json({
+        message: "Order payment fields are inconsistent. Review the order before recording collection.",
+        paymentStatus: existingOrder.paymentStatus,
+        isPaid: existingOrder.isPaid,
+      });
+    }
+
+    const collectedAt = new Date();
+
+    // The conditional update is atomic. Only one concurrent request can
+    // change an unpaid, shipped COD order into a paid order.
+    const updatedOrder = await Order.findOneAndUpdate(
+      {
+        _id: id,
+        paymentMethod: "COD",
+        paymentStatus: "PENDING",
+        isPaid: false,
+        orderStatus: "SHIPPED",
+      },
+      {
+        $set: {
+          paymentStatus: "PAID",
+          isPaid: true,
+          paidAt: collectedAt,
+          codCollectedBy: adminId,
+          codCollectedAt: collectedAt,
+          codCollectionNote: note?.trim() || null,
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    if (!updatedOrder) {
+      // Another request may have completed the collection after our read.
+      const latestOrder = await Order.findById(id);
+
+      if (
+        latestOrder &&
+        latestOrder.paymentMethod === "COD" &&
+        latestOrder.isPaid &&
+        latestOrder.paymentStatus === "PAID" &&
+        latestOrder.codCollectedAt
+      ) {
+        return res.status(200).json({
+          message: "COD payment was already recorded",
+          alreadyRecorded: true,
+          order: latestOrder,
+        });
+      }
+
+      return res.status(409).json({
+        message: "Order changed while recording COD payment. Refresh the order and try again if it is still eligible.",
+      });
+    }
+
+    return res.status(200).json({
+      message: "COD payment collected successfully",
+      alreadyRecorded: false,
+      order: updatedOrder,
+    });
+  } catch (error) {
+    console.error("COD payment collection error:", error);
+
+    return res.status(500).json({
+      message: "Error recording COD payment collection",
     });
   }
 };
@@ -694,7 +916,9 @@ module.exports = {
   checkoutOrder,
   getMyOrders,
   getOrderById,
+  getAdminOrderById,
   cancelOrder,
   updateOrderStatus,
+  collectCODPayment,
   getAllOrders,
 };

@@ -53,6 +53,18 @@ const shippingAddressSchema = new mongoose.Schema(
 // --------------------------------------------------
 
 const statusHistorySchema = new mongoose.Schema({
+  previousStatus: {
+    type: String,
+    enum: [
+      "PENDING",
+      "CONFIRMED",
+      "PROCESSING",
+      "SHIPPED",
+      "DELIVERED",
+      "CANCELLED",
+    ],
+    default: null,
+  },
   status: {
     type: String,
     enum: [
@@ -316,6 +328,25 @@ const orderSchema = new mongoose.Schema(
     },
 
     paidAt: Date,
+
+    // COD collection audit details (set only by an authorized admin)
+    codCollectedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    codCollectedAt: {
+      type: Date,
+      default: null,
+    },
+
+    codCollectionNote: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: null,
+    },
 
     deliveredAt: Date,
   },
