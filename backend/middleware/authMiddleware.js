@@ -1,46 +1,35 @@
-
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const AppError = require("../utils/AppError");
 
 const protect = async (req, res, next) => {
-  // Get token from Authorization header
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({
-      message: "Not authorized, no token provided",
-    });
+    return next(new AppError("Not authorized, no token provided", 401, "AUTH_TOKEN_MISSING"));
   }
 
-  // Extract token
   const token = authHeader.split(" ")[1];
 
   try {
-    // Verify JWT
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    // Find user in MongoDB
     const user = await User.findById(decoded.userId).select("-password");
 
     if (!user) {
-      return res.status(401).json({
-        message: "User no longer exists",
-      });
+      return next(new AppError("User no longer exists", 401, "AUTH_USER_NOT_FOUND"));
     }
 
-    // Attach current user information to request
     req.user = {
       userId: user._id,
       role: user.role,
     };
 
-    // Continue to next middleware/controller
-    next();
-
+    return next();
   } catch (error) {
-    return res.status(401).json({
-      message: "Not authorized, invalid or expired token",
-    });
+    if (error instanceof jwt.TokenExpiredError || error instanceof jwt.JsonWebTokenError) {
+      return next(new AppError("Not authorized, invalid or expired token", 401, "AUTH_TOKEN_INVALID"));
+    }
+    return next(error);
   }
 };
 

@@ -1,8 +1,9 @@
+const { sendSuccess } = require("../utils/apiResponse");
+
 const testController = (req, res) => {
-    res.status(200).json({
-        success: true,
-        message: "ShopSphere backend connected successfully",
-    });
+  return sendSuccess(res, 200, "ShopSphere backend connected successfully", {
+    success: true,
+  });
 };
 
 module.exports = testController;

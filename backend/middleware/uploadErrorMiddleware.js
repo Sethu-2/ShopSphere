@@ -1,37 +1,19 @@
-const multer = require("multer");
+const AppError = require("../utils/AppError");
 
 const uploadErrorMiddleware = (err, req, res, next) => {
-    // Handle Multer-specific errors
-    if (err instanceof multer.MulterError) {
-        if (err.code === "LIMIT_FILE_SIZE") {
-            return res.status(400).json({
-                message: "Each image must be smaller than 5 MB",
-            });
-        }
+  if (err?.code === "LIMIT_FILE_SIZE") {
+    return next(new AppError("Each image must be smaller than 5 MB", 400, "UPLOAD_FILE_TOO_LARGE"));
+  }
 
-        if (err.code === "LIMIT_FILE_COUNT") {
-            return res.status(400).json({
-                message: "You can upload a maximum of 5 images",
-            });
-        }
+  if (err?.code === "LIMIT_FILE_COUNT" || err?.code === "LIMIT_UNEXPECTED_FILE") {
+    return next(new AppError("You can upload a maximum of 5 images", 400, "UPLOAD_LIMIT_EXCEEDED"));
+  }
 
-        return res.status(400).json({
-            message: err.message,
-        });
-    }
+  if (err?.message === "Only JPEG, PNG and WebP images are allowed") {
+    return next(new AppError(err.message, 400, "INVALID_IMAGE_TYPE"));
+  }
 
-    // Handle unsupported image formats
-    if (
-        err.message ===
-        "Only JPEG, PNG and WebP images are allowed"
-    ) {
-        return res.status(400).json({
-            message: err.message,
-        });
-    }
-
-    // Pass unrelated errors to Express's default error handler
-    next(err);
+  return next(err);
 };
 
 module.exports = uploadErrorMiddleware;

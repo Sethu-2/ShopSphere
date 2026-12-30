@@ -1,39 +1,37 @@
 
-const User = require("../models/User");
+const userService = require("../services/userService");
 
 // Get logged-in user's profile
 const getUserProfile = async (req, res) => {
   try {
-    // Find user using ID from verified JWT
-    const user = await User.findById(req.user.userId).select("-password");
+    const user = await userService.getUserProfile(
+      req.user.userId
+    );
 
-    if (!user) {
-      return res.status(404).json({
-        message: "User not found",
-      });
-    }
-
-    res.status(200).json({
+    return res.status(200).json({
       message: "Profile fetched successfully",
       user,
     });
-
   } catch (error) {
-    res.status(500).json({
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        message: error.message,
+      });
+    }
+
+    return res.status(500).json({
       message: "Failed to fetch profile",
     });
   }
 };
 
-
-// Admin-only test controller
+// Admin-only dashboard
 const adminDashboard = (req, res) => {
-  res.status(200).json({
+  return res.status(200).json({
     message: "Welcome to the ShopSphere Admin Dashboard",
     user: req.user,
   });
 };
-
 
 module.exports = {
   getUserProfile,
